@@ -31,6 +31,14 @@ from scripts.med_copilot_variants import COMPONENTS
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# Opt-in alternative agent implementation (same contract): MEDCOPILOT_AGENT_BACKEND=langgraph.
+# Unset or "original" keeps scripts/med_copilot_agent.py. Spawned workers inherit the variable.
+AGENT_BACKEND = os.environ.get("MEDCOPILOT_AGENT_BACKEND", "original").strip().lower() or "original"
+if AGENT_BACKEND == "langgraph":
+    from LangGraph.retrieval_graph import run_retrieval_agent  # noqa: F811
+elif AGENT_BACKEND != "original":
+    raise ValueError(f"MEDCOPILOT_AGENT_BACKEND must be 'original' or 'langgraph', not {AGENT_BACKEND!r}")
+
 
 def validate_preparation_result(experiment, result):
     """Reject malformed or mismatched recovery state before any paid work."""
@@ -322,6 +330,8 @@ class EvidencePreparer:
                                             "patient_reference_ids": patient_identities,
                                             "guideline_results": seen_guidelines,
                                             "screened_questions": screened}
+                        if AGENT_BACKEND != "original":  # Default captures stay byte-identical.
+                            capture["agent_backend"] = AGENT_BACKEND
 
                     def save_agent_diagnostic(event, partial):
                         capture.setdefault("agent_diagnostics", []).append(json.loads(self._owner.redact(json.dumps({

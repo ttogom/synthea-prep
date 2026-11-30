@@ -101,6 +101,22 @@ uses matched records and patient-clustered tests, and applies Holm across all si
 comparisons. See the [dataset README](../../experiments/results_all_variants/README.md#agentic-versus-non-agentic-significance)
 for missing-score handling and column definitions.
 
+For the descriptive numbers behind the agentic-versus-fixed talking points
+(search counts, which patient the agent picks, token cost, guideline text size,
+failure reasons, question focus and per-condition plan results), run:
+
+```bash
+python scripts/analysis/agentic_diagnostics.py
+```
+
+This reads the fixed and agentic `results.jsonl` files named in `sources.yaml`
+plus `experiment_results.csv`, and writes only
+`analysis/agentic_diagnostics.csv`. That is a long-format CSV with one number per
+row (`section`, `metric`, `variant`, `group`, `model`, `value`, `n`, `note`). It
+runs no statistical tests. Question focus and "plan includes a test" use the
+keyword rules `TREATMENT_QUESTION`, `CAUSE_QUESTION` and `PLAN_TEST` defined at
+the top of the script, so those shares are approximate classifications.
+
 The historical four-variant APIs retain their original defaults for reproducibility.
 The instructions below describe that earlier workflow and its saved artifacts;
 they should not be used to mix protocol-1 scores into the combined analysis.
@@ -166,6 +182,8 @@ artifacts; report synchronization remains an explicit render command.
   and multiplicity correction.
 - `compare_agentic_variants.py`: six paired two-sided counterpart comparisons
   with equal-generator averages and a joint Holm family.
+- `agentic_diagnostics.py`: descriptive agent behaviour, cost, failures and
+  per-condition plan results behind the agentic talking points (no tests).
 - `table_rendering.py`: all four LaTeX layouts, captions, rounding, bolding, and stars.
 - `render_tables.py`: CSV-to-TeX export, report synchronization, and export provenance.
 
