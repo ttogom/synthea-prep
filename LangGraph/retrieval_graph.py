@@ -18,8 +18,10 @@ the hand-written ``for turn in range(...)`` loop is replaced by an explicit grap
 * ``finish``      stores the selected reference ids and ends the run.
 * ``turn_cap``    the response cap (max_searches + 4) ran out without a valid finish.
 
-Prompts, tool schemas and finish-argument checks are imported from the original module so both
-implementations send byte-identical requests and stay comparable in experiments. The model is
+By default the system prompt comes from ``LangGraph/prompts.py`` (``PROMPT_VERSION``). Pass
+``system_prompt="original"`` to send the original module's prompt instead; then both
+implementations send byte-identical requests (the parity tests use this). Tool schemas and
+finish-argument checks are always shared with the original module. The model is
 called through the raw OpenAI client (not ``langchain_openai.ChatOpenAI``) for the same reason:
 the runner's ``on_response`` callback persists provider responses and usage exactly as before.
 
@@ -39,13 +41,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.med_copilot_agent import (  # noqa: E402  (shared prompts/schemas keep runs comparable)
     FINISH_TOOL, GUIDELINE_TOOL, PATIENT_TOOL, RetrievalAgentError,
     _ARG_NAME, _TRACE_OUTPUT_LIMIT, _assistant_dict, _finish_arguments, _tool_specs, _usage,
-    build_system_prompt,
+    build_system_prompt as original_system_prompt,
 )
+from LangGraph.prompts import PROMPT_VERSION, build_system_prompt as langgraph_system_prompt  # noqa: E402
 
 __all__ = ["run_retrieval_agent", "RetrievalAgentError", "build_retrieval_graph",
-           "PATIENT_TOOL", "GUIDELINE_TOOL", "FINISH_TOOL"]
+           "PATIENT_TOOL", "GUIDELINE_TOOL", "FINISH_TOOL", "PROMPT_VERSION", "SYSTEM_PROMPTS"]
 
 CORRECTION_LIMITS = {"search": 2, "finish": 1}
+SYSTEM_PROMPTS = {"langgraph": langgraph_system_prompt, "original": original_system_prompt}
 
 
 # --------------------------------------------------------------------------------------------
@@ -356,8 +360,12 @@ RETRIEVAL_GRAPH = build_retrieval_graph()
 def run_retrieval_agent(client, s_o, tools, *, model, max_searches=4, temperature=0.0,
                         use_patients=True, use_guidelines=True, allow_diagnosis_terms=False,
                         on_response=None, validate_selection=None, on_diagnostic=None,
-                        guideline_byte_budget=None, validate_guideline_question=None):
+                        guideline_byte_budget=None, validate_guideline_question=None,
+                        system_prompt="langgraph"):
     """Run the LangGraph retrieval agent. Same contract as scripts.med_copilot_agent.run_retrieval_agent.
+
+    system_prompt: "langgraph" (LangGraph/prompts.py, the default) or "original" (the prompt from
+                   scripts/med_copilot_agent.py, for request-level parity with that implementation).
 
     tools: {"search_similar_patients": f(query)->str, "search_guidelines": f(question)->str}; each
            returns the text shown to the agent and registers its own reference ids ([P1], [G1], ...).
@@ -365,6 +373,8 @@ def run_retrieval_agent(client, s_o, tools, *, model, max_searches=4, temperatur
     only after a valid finish call. Any unfinished run raises RetrievalAgentError with the partial
     outcome, or re-raises the client/tool/callback exception that stopped it.
     """
+    if system_prompt not in SYSTEM_PROMPTS:
+        raise ValueError(f"system_prompt must be one of {sorted(SYSTEM_PROMPTS)}, not {system_prompt!r}")
     if not (use_patients or use_guidelines):
         raise ValueError("agent needs at least one search tool")
     if type(max_searches) is not int or max_searches < 1:
@@ -387,7 +397,7 @@ def run_retrieval_agent(client, s_o, tools, *, model, max_searches=4, temperatur
         validate_guideline_question=validate_guideline_question,
     )
     initial = {
-        "messages": [{"role": "system", "content": build_system_prompt(
+        "messages": [{"role": "system", "content": SYSTEM_PROMPTS[system_prompt](
                          max_searches, use_patients, use_guidelines, allow_diagnosis_terms, guideline_byte_budget)},
                      {"role": "user", "content": s_o}],
         "turn": 0, "phase": "search", "required": None, "searched": [], "pending_errors": [],

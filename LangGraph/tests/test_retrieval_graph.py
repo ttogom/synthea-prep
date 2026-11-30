@@ -5,8 +5,12 @@
 2. Equivalence: both implementations send identical requests and return identical outcomes and
    diagnostics for the same scripted model replies.
 3. Graph shape: the compiled graph has the documented nodes and edges.
+4. LangGraph prompt: the default system prompt is LangGraph/prompts.py and adapts to the settings.
+
+Parity and equivalence pin system_prompt="original"; only the system prompt differs by default.
 """
 from copy import deepcopy
+from functools import partial
 import importlib
 from pathlib import Path
 import sys
@@ -23,7 +27,7 @@ P, G, F, msg, FakeClient, tools = suite.P, suite.G, suite.F, suite.msg, suite.Fa
 
 def parity_tests():
     """Rebind the original suite to the LangGraph agent, then yield its tests."""
-    suite.run_retrieval_agent = lg.run_retrieval_agent
+    suite.run_retrieval_agent = partial(lg.run_retrieval_agent, system_prompt="original")
     assert suite.RetrievalAgentError is lg.RetrievalAgentError  # same class: runtime excepts still match
     return [(name, fn) for name, fn in vars(suite).items() if name.startswith("test_")]
 
@@ -55,7 +59,45 @@ def test_same_requests_outcomes_and_diagnostics_as_original():
         ([RuntimeError("provider down")], {}),
     ]
     for script, kwargs in scripts:
-        assert _record(lg.run_retrieval_agent, script, **kwargs) == _record(original.run_retrieval_agent, script, **kwargs)
+        assert (_record(partial(lg.run_retrieval_agent, system_prompt="original"), script, **kwargs)
+                == _record(original.run_retrieval_agent, script, **kwargs))
+
+
+def test_default_system_prompt_is_langgraph_prompt_and_rest_of_request_is_unchanged():
+    script = [msg((P, {"query": "cough"})), msg((G, {"question": "Which tests?"})),
+              msg((F, {"patient_ref": "P1", "guideline_refs": ["G1"]}))]
+    (ours, ours_requests, _), (theirs, theirs_requests, _) = (
+        _record(lg.run_retrieval_agent, script), _record(original.run_retrieval_agent, script))
+    assert ours == theirs
+    expected = lg.SYSTEM_PROMPTS["langgraph"](4, True, True)
+    for mine, other in zip(ours_requests, theirs_requests, strict=True):
+        assert mine["messages"][0] == {"role": "system", "content": expected}
+        assert mine["messages"][0] != other["messages"][0]
+        assert {**mine, "messages": mine["messages"][1:]} == {**other, "messages": other["messages"][1:]}
+
+
+def test_langgraph_prompt_sections_follow_settings():
+    from LangGraph.prompts import build_system_prompt
+    both = build_system_prompt(3, True, True, guideline_byte_budget=4117)
+    assert "search_similar_patients first, then search_guidelines" in both
+    assert "at most 3 searches" in both and "4117" in both and "evidence_bytes" in both
+    assert "2 x (number of selected answers - 1)" in both and "DIAGNOSIS TERMS" in both
+    patients = build_system_prompt(1, True, False, allow_diagnosis_terms=True)
+    assert "GUIDELINE" not in patients and "guideline_refs" not in patients
+    assert "DIAGNOSIS TERMS" not in patients and "at most 1 search in total" in patients
+    guidelines = build_system_prompt(2, False, True)
+    assert "SIMILAR-PATIENT" not in guidelines and "patient_ref" not in guidelines
+    assert "BYTE BUDGET" not in guidelines
+    assert "sees ONLY your question" in guidelines
+
+
+def test_unknown_system_prompt_is_rejected():
+    try:
+        lg.run_retrieval_agent(FakeClient([]), "S/O", tools(), model="m", system_prompt="nope")
+    except ValueError as exc:
+        assert "system_prompt" in str(exc)
+    else:
+        raise AssertionError("unknown system_prompt accepted")
 
 
 def test_graph_has_documented_nodes_and_edges():
