@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MED-COPILOT · Agentic pipeline</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #e2e6eb;
+    --accent: #1f6feb; --accent-ink: #ffffff; --accent-soft: #e8f0fe;
+    --ok: #1a7f37; --ok-soft: #e6f4ea; --warn: #9a6700; --warn-soft: #fff4d6;
+    --bad: #c62828; --bad-soft: #fdecea; --code: #f2f4f7;
+    --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f141a; --panel: #161c24; --ink: #e6ebf1; --muted: #93a1b1; --line: #26303b;
+      --accent: #4c8dff; --accent-soft: #15243d; --ok: #4ac26b; --ok-soft: #12291a;
+      --warn: #d8a72c; --warn-soft: #2d2410; --bad: #ff6b6b; --bad-soft: #3a1717; --code: #10161d;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--panel);
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: 420px 1fr; gap: 20px; padding: 20px 24px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card > .hd { padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card > .bd { padding: 16px; }
+  .stack > * + * { margin-top: 14px; }
+  label.f { display: block; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+  textarea, input[type=text], select { width: 100%; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { resize: vertical; min-height: 110px; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; width: 100%; padding: 10px; }
+  button.primary:disabled { opacity: .5; cursor: not-allowed; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 14px; }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 10px; color: var(--muted); }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .checks label { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; cursor: pointer; }
+  .checks label.off { opacity: .5; cursor: not-allowed; }
+  .checks small { color: var(--muted); display: block; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--code); color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.run { background: var(--accent-soft); color: var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .run .dot, .warn .dot { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 24px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .muted { color: var(--muted); }
+  .err { color: var(--bad); white-space: pre-wrap; }
+  .joblist { max-height: 340px; overflow: auto; }
+  .job { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .job:hover { background: var(--bg); }
+  .job.sel { background: var(--accent-soft); }
+  .job .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .job .meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .detail-head h2 { margin: 0; font-size: 16px; font-family: ui-monospace, Menlo, monospace; }
+  .so { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .so { grid-template-columns: 1fr; } }
+  .so div { background: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 13px; max-height: 160px; overflow: auto; }
+  .log { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--code); border-radius: 8px; padding: 10px 12px; max-height: 200px; overflow: auto; }
+  .log div { white-space: pre-wrap; word-break: break-word; }
+  .log .t { color: var(--muted); display: inline-block; min-width: 52px; }
+  .vtabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vtabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .model h4 { margin: 0 0 8px; font-size: 13px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .rank { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .rank:first-of-type { border-top: 0; }
+  .rank .n { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .rank .c { font-weight: 650; margin-bottom: 4px; }
+  .rank ul { margin: 0; padding-left: 18px; color: var(--ink); }
+  .trace { position: relative; padding-left: 18px; border-left: 2px solid var(--line); margin-left: 6px; }
+  .step { position: relative; padding: 0 0 14px; }
+  .step::before { content: ""; position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); }
+  .step.finish::before { background: var(--ok); border-color: var(--ok); }
+  .step .q { background: var(--bg); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 13px; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  details + details { margin-top: 8px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+  details pre, .pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, Menlo, monospace; background: var(--code); padding: 10px; border-radius: 6px; max-height: 360px; overflow: auto; margin: 8px 0 2px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kv { font-size: 12px; background: var(--bg); border-radius: 6px; padding: 4px 8px; }
+  .kv b { font-weight: 650; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .table td, .table th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MED-COPILOT · Agentic pipeline</h1>
+    <div class="sub">LangGraph evidence agent → ranked conditions and plans</div>
+  </div>
+  <div class="spacer"></div>
+  <span id="status" class="pill warn"><span class="dot"></span>Connecting…</span>
+</header>
+
+<main>
+  <section class="stack">
+    <div class="card">
+      <div class="hd">New request</div>
+      <div class="bd stack">
+        <div class="tabs" role="tablist">
+          <button class="on" data-tab="paste" role="tab">Paste note</button>
+          <button data-tab="upload" role="tab">Upload file</button>
+        </div>
+
+        <div id="tab-paste" class="stack">
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="sample" aria-label="Load a sample test patient"><option value="">Load a sample test patient…</option></select>
+          </div>
+          <div><label class="f" for="pid">Patient ID (optional)</label><input id="pid" type="text" placeholder="auto-generated if blank"></div>
+          <div><label class="f" for="subj">Subjective</label><textarea id="subj" placeholder="History, presenting complaint, symptoms…"></textarea></div>
+          <div><label class="f" for="obj">Objective</label><textarea id="obj" placeholder="Vitals, exam findings, labs…"></textarea></div>
+        </div>
+
+        <div id="tab-upload" class="stack" hidden>
+          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a JSON or JSONL file">
+            <strong>Drop a .jsonl or .json file</strong><br>
+            <span>or click to choose · records need <code>subjective</code> and <code>objective</code>, optional <code>id</code> · max 20</span>
+            <input id="file" type="file" accept=".jsonl,.json,.ndjson,application/json" class="sr">
+          </div>
+          <div id="filesum"></div>
+        </div>
+
+        <div>
+          <label class="f">Agentic variants</label>
+          <div id="variants" class="checks"></div>
+        </div>
+        <div>
+          <label class="f">Final models</label>
+          <div id="models" class="checks"><span class="muted">Loading…</span></div>
+        </div>
+        <div id="formerr" class="err" role="alert"></div>
+        <button id="submit" class="primary">Run pipeline</button>
+        <div class="muted" style="font-size:12px">Requests run one at a time on this machine. The agent and guideline search call the OpenAI API — use synthetic notes only.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">Requests <span class="spacer" style="flex:1"></span><span id="qcount" class="muted" style="font-weight:400;font-size:12px"></span></div>
+      <div id="jobs" class="joblist"><div class="empty">No requests yet.</div></div>
+    </div>
+  </section>
+
+  <section id="detail" class="card">
+    <div class="empty" style="padding:80px 16px">Submit a patient note or select a request to see the agent's evidence trail and the ranked conditions and plans.</div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+}
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+const STATUS = {
+  queued: ["Queued", ""], running: ["Running", "run"], completed: ["Completed", "ok"],
+  failed: ["Failed", "bad"], failed_incomplete: ["Incomplete", "bad"], not_processed: ["Not run", ""],
+};
+const pill = (s) => { const [t, c] = STATUS[s] || [s, ""]; return h("span", { class: "pill " + c }, h("span", { class: "dot" }), t); };
+const fmtTok = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n || 0);
+
+let state = { tab: "paste", upload: null, samples: [], selected: null, jobs: [], status: null, vtab: {} };
+
+// ---------- status & options ----------
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status");
+    const first = !state.status;
+    state.status = s;
+    const el = $("#status");
+    const map = { ready: ["ok", "Pipeline ready"], loading: ["warn", "Loading: " + s.message], error: ["bad", "Load failed"], not_started: ["warn", "Starting…"] };
+    const [cls, txt] = map[s.state] || ["", s.state];
+    el.className = "pill " + cls; el.replaceChildren(h("span", { class: "dot" }), txt);
+    el.title = s.message || "";
+    if (first) renderOptions();
+    if (s.state === "error") $("#formerr").textContent = "Pipeline failed to load: " + s.message;
+  } catch { $("#status").replaceChildren(h("span", { class: "dot" }), "Server unreachable"); $("#status").className = "pill bad"; }
+}
+function renderOptions() {
+  const s = state.status;
+  $("#variants").replaceChildren(...s.variants.map(v => h("label", {},
+    h("input", { type: "checkbox", value: v.id, checked: true }), h("span", {}, v.label, h("small", {}, v.id)))));
+  $("#models").replaceChildren(...s.models.map(m => h("label", { class: m.reachable ? "" : "off" },
+    h("input", { type: "checkbox", value: m.id, disabled: !m.reachable, checked: m.reachable && !m.local }),
+    h("span", {}, m.id, h("small", {}, m.local ? `local · ${m.model} · ${m.reachable ? "reachable" : "not reachable at " + m.endpoint}` : `hosted · ${m.model}${m.reachable ? "" : " · API key missing"}`)))));
+}
+async function loadSamples() {
+  try {
+    const { patients } = await api("/api/sample");
+    state.samples = patients;
+    $("#sample").append(...patients.map((p, i) => h("option", { value: i }, p.id)));
+  } catch {}
+}
+$("#sample").addEventListener("change", (e) => {
+  const p = state.samples[e.target.value]; if (!p) return;
+  $("#pid").value = p.id; $("#subj").value = p.subjective; $("#obj").value = p.objective;
+});
+
+// ---------- tabs ----------
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  state.tab = b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("#tab-paste").hidden = state.tab !== "paste"; $("#tab-upload").hidden = state.tab !== "upload";
+}));
+
+// ---------- upload ----------
+function parseRecords(text, name) {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error("File is empty");
+  if (!name.endsWith(".jsonl") && !name.endsWith(".ndjson") && (trimmed[0] === "[" || trimmed[0] === "{")) {
+    try { const v = JSON.parse(trimmed); return Array.isArray(v) ? v : (Array.isArray(v.patients) ? v.patients : [v]); }
+    catch (e) { if (trimmed[0] === "[") throw new Error("Invalid JSON: " + e.message); }
+  }
+  return trimmed.split(/\r?\n/).filter(l => l.trim()).map((l, i) => {
+    try { return JSON.parse(l); } catch (e) { throw new Error(`Line ${i + 1}: invalid JSON (${e.message})`); }
+  });
+}
+function handleFile(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showFile(null, "File is larger than 5 MB"); return; }
+  file.text().then(text => {
+    try {
+      const recs = parseRecords(text, file.name.toLowerCase());
+      const problems = [];
+      recs.forEach((r, i) => {
+        if (typeof r !== "object" || !r) problems.push(`Record ${i + 1}: not an object`);
+        else for (const k of ["subjective", "objective"]) if (typeof r[k] !== "string" || !r[k].trim()) problems.push(`Record ${i + 1}: missing ${k}`);
+      });
+      if (recs.length > 20) problems.push(`${recs.length} records; the limit is 20 per submission`);
+      state.upload = problems.length ? null : recs.map(r => ({ id: r.id, subjective: r.subjective, objective: r.objective }));
+      showFile(file.name, problems.join("\n"), recs);
+    } catch (e) { state.upload = null; showFile(file.name, e.message); }
+  });
+}
+function showFile(name, problem, recs) {
+  const box = $("#filesum");
+  if (problem) { box.replaceChildren(h("div", { class: "err" }, (name ? name + ": " : "") + problem)); return; }
+  box.replaceChildren(h("div", {}, h("b", {}, name), ` — ${recs.length} patient${recs.length > 1 ? "s" : ""} ready`),
+    h("table", { class: "table" }, h("tbody", {}, recs.slice(0, 20).map((r, i) =>
+      h("tr", {}, h("td", { class: "muted" }, i + 1), h("td", {}, r.id || "(auto id)"), h("td", { class: "muted" }, (r.subjective || "").slice(0, 70) + "…"))))));
+}
+const drop = $("#drop");
+drop.addEventListener("click", () => $("#file").click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } });
+$("#file").addEventListener("change", (e) => handleFile(e.target.files[0]));
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); handleFile(e.dataTransfer.files[0]); });
+
+// ---------- submit ----------
+$("#submit").addEventListener("click", async () => {
+  const err = $("#formerr"); err.textContent = "";
+  const checked = (id) => [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
+  let patients;
+  if (state.tab === "paste") {
+    const p = { subjective: $("#subj").value, objective: $("#obj").value };
+    if ($("#pid").value.trim()) p.id = $("#pid").value.trim();
+    if (!p.subjective.trim() || !p.objective.trim()) { err.textContent = "Enter both Subjective and Objective text."; return; }
+    patients = [p];
+  } else {
+    if (!state.upload) { err.textContent = "Choose a valid file first."; return; }
+    patients = state.upload;
+  }
+  const btn = $("#submit"); btn.disabled = true;
+  try {
+    const { jobs } = await api("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patients, variants: checked("variants"), models: checked("models") }) });
+    state.selected = jobs[0];
+    await refreshJobs();
+  } catch (e) { err.textContent = e.message; }
+  finally { btn.disabled = false; }
+});
+
+// ---------- jobs ----------
+async function refreshJobs() {
+  try {
+    const { jobs } = await api("/api/jobs");
+    state.jobs = jobs;
+    const pending = jobs.filter(j => j.status === "queued" || j.status === "running").length;
+    $("#qcount").textContent = pending ? `${pending} in progress` : "";
+    const list = $("#jobs");
+    if (!jobs.length) { list.replaceChildren(h("div", { class: "empty" }, "No requests yet.")); }
+    else list.replaceChildren(...jobs.map(j => h("div", { class: "job" + (j.id === state.selected ? " sel" : ""), onclick: () => { state.selected = j.id; refreshJobs(); } },
+      h("div", { class: "id", title: j.patient.id }, j.patient.id), pill(j.status),
+      h("div", { class: "meta" }, j.status === "queued" ? `#${j.position} in queue` : j.stage,
+        j.elapsed != null ? ` · ${j.elapsed}s` : "", j.batch ? ` · batch ${j.batch}` : ""))));
+    if (state.selected) await refreshDetail();
+  } catch {}
+}
+let lastDetailKey = null;
+async function refreshDetail() {
+  const job = await api("/api/jobs/" + state.selected).catch(() => null);
+  if (!job) return;
+  const key = job.id + job.status + job.log.length;
+  if (key === lastDetailKey) { const el = $("#elapsed"); if (el && job.elapsed != null) el.textContent = job.elapsed + "s"; return; }
+  lastDetailKey = key;
+  renderDetail(job);
+}
+
+function renderDetail(job) {
+  const d = $("#detail");
+  const head = h("div", { class: "hd" }, h("div", { class: "detail-head", style: "flex:1" },
+    h("h2", {}, job.patient.id), pill(job.status),
+    h("span", { class: "muted", id: "elapsed" }, job.elapsed != null ? job.elapsed + "s" : ""),
+    h("span", { style: "flex:1" }),
+    job.summary
+      ? h("a", { href: `/api/jobs/${job.id}/raw`, download: `${job.patient.id}.json` }, h("button", {}, "Download full JSON")) : null));
+  const body = h("div", { class: "bd stack" });
+  body.append(h("div", { class: "so" },
+    h("div", {}, h("label", { class: "f" }, "Subjective"), job.patient.subjective),
+    h("div", {}, h("label", { class: "f" }, "Objective"), job.patient.objective)));
+  if (job.error) body.append(h("div", { class: "err" }, job.error));
+  const log = h("div", { class: "log", "aria-live": "polite" }, job.log.map(l => h("div", {}, h("span", { class: "t" }, l.t + "s"), l.stage, l.message ? " — " + l.message : "")));
+  body.append(job.summary ? h("details", {}, h("summary", {}, `Progress log (${job.log.length})`), log) : h("div", {}, h("label", { class: "f" }, "Progress"), log));
+  if (job.summary) body.append(renderSummary(job));
+  d.replaceChildren(head, body);
+  log.scrollTop = log.scrollHeight;
+}
+
+function renderSummary(job) {
+  const variants = job.summary.variants;
+  const cur = state.vtab[job.id] && variants.find(v => v.variant === state.vtab[job.id]) ? state.vtab[job.id] : variants[0].variant;
+  const tabs = h("div", { class: "vtabs" }, variants.map(v => h("button", { class: v.variant === cur ? "on" : "",
+    onclick: () => { state.vtab[job.id] = v.variant; lastDetailKey = null; refreshDetail(); } }, v.label, " ", pill(v.status))));
+  const v = variants.find(x => x.variant === cur);
+  return h("div", { class: "stack" }, tabs, renderVariant(v));
+}
+
+function renderVariant(v) {
+  const out = h("div", { class: "stack" });
+  if (v.error) out.append(h("div", { class: "err" }, `${v.error.type}: ${v.error.message}`));
+  // Final answers first: what clinicians care about.
+  out.append(h("div", {}, h("label", { class: "f" }, "Ranked conditions and plans"),
+    h("div", { class: "grid2" }, v.models.map(renderModel))));
+  for (const ev of v.evidence) out.append(renderEvidence(ev));
+  if (v.prompt) out.append(h("details", {}, h("summary", {}, "Exact final prompt"), h("pre", {}, v.prompt)));
+  return out;
+}
+
+function renderModel(m) {
+  const card = h("div", { class: "card model" }, h("div", { class: "bd" },
+    h("h4", {}, m.model, pill(m.status))));
+  const bd = card.firstChild;
+  if (m.predictions) {
+    m.predictions.forEach((p, i) => bd.append(h("div", { class: "rank" }, h("div", { class: "n" }, i + 1),
+      h("div", {}, h("div", { class: "c" }, p.condition || h("span", { class: "muted" }, "(no condition)")),
+        p.plan && p.plan.length ? h("ul", {}, p.plan.map(a => h("li", {}, a))) : h("div", { class: "muted" }, "No plan")))));
+  }
+  if (m.error) bd.append(h("div", { class: "err" }, `${m.error.type}: ${m.error.message}`));
+  if (m.raw) bd.append(h("details", {}, h("summary", {}, "Raw model reply"), h("pre", {}, m.raw)));
+  bd.append(h("div", { class: "stats", style: "margin-top:8px" }, h("span", { class: "kv" }, "tokens ", h("b", {}, fmtTok(m.tokens.prompt)), " in / ", h("b", {}, fmtTok(m.tokens.completion)), " out")));
+  return card;
+}
+
+function renderEvidence(ev) {
+  const box = h("div", { class: "card" });
+  box.append(h("div", { class: "hd" }, "Agent evidence trail", h("span", { class: "muted", style: "font-weight:400" }, ` · ${ev.component}`),
+    h("span", { style: "flex:1" }), pill(ev.status)));
+  const bd = h("div", { class: "bd stack" }); box.append(bd);
+  bd.append(h("div", { class: "stats" },
+    h("span", { class: "kv" }, "backend ", h("b", {}, ev.backend)),
+    h("span", { class: "kv" }, "searches ", h("b", {}, ev.searches ?? "–")),
+    h("span", { class: "kv" }, "stop ", h("b", {}, ev.stop_reason ?? "–")),
+    h("span", { class: "kv" }, "agent calls ", h("b", {}, ev.agent_tokens.calls)),
+    h("span", { class: "kv" }, "agent tokens ", h("b", {}, fmtTok(ev.agent_tokens.prompt)), " in / ", h("b", {}, fmtTok(ev.agent_tokens.completion)), " out")));
+  if (ev.error) bd.append(h("div", { class: "err" }, `${ev.error.type}: ${ev.error.message}`));
+  if (ev.diagnostics.length) bd.append(h("div", { class: "warnbox" }, h("b", {}, "Agent corrections: "),
+    ev.diagnostics.map(dg => h("div", {}, `turn ${dg.turn} · ${dg.code}: ${dg.message}`))));
+  if (ev.screened_questions.length) bd.append(h("div", { class: "warnbox" }, h("b", {}, "Questions screened for unrecorded diagnosis terms: "),
+    ev.screened_questions.map(q => h("div", {}, `“${q.question}” → ${(q.terms || []).join(", ")}`))));
+  const chosen = new Set([ev.patient_ref, ...ev.guideline_refs].filter(Boolean));
+  const trace = h("div", { class: "trace" });
+  ev.trace.forEach(t => {
+    const isP = t.tool === "search_similar_patients";
+    const refs = [...(t.output || "").matchAll(/\[([PG]\d+)\]/g)].map(m => m[1]);
+    const picked = refs.filter(r => chosen.has(r));
+    trace.append(h("div", { class: "step" },
+      h("div", {}, h("b", {}, `Search ${t.search}: `, isP ? "similar patients" : "guidelines"),
+        picked.length ? h("span", { class: "pill ok", style: "margin-left:8px" }, "selected " + picked.join(", ")) : null),
+      h("div", { class: "q" }, t.input),
+      h("details", {}, h("summary", {}, "Tool output" + (refs.length ? ` (${[...new Set(refs)].join(", ")})` : "")), h("pre", {}, t.output))));
+  });
+  if (ev.stop_reason) trace.append(h("div", { class: "step finish" }, h("b", {}, "Finish: "),
+    [ev.patient_ref && `patient ${ev.patient_ref}`, ev.guideline_refs.length && `guidelines ${ev.guideline_refs.join(", ")}`].filter(Boolean).join(" · ") || ev.stop_reason));
+  if (ev.trace.length || ev.stop_reason) bd.append(trace);
+  if (ev.patient_example) bd.append(h("details", {}, h("summary", {}, "Selected similar patient",
+    ev.selected_reference_patient && ev.selected_reference_patient.id ? ` (${ev.selected_reference_patient.id})` : ""), h("pre", {}, ev.patient_example)));
+  if (ev.guideline_text) bd.append(h("details", {}, h("summary", {}, `Selected guideline evidence (${new Blob([ev.guideline_text]).size} bytes)`), h("pre", {}, ev.guideline_text)));
+  return box;
+}
+
+// ---------- polling ----------
+refreshStatus(); loadSamples(); refreshJobs();
+setInterval(() => { if (!state.status || state.status.state !== "ready") refreshStatus(); }, 2000);
+setInterval(refreshJobs, 1500);
+</script>
+</body>
+</html>
