@@ -313,7 +313,7 @@ class TablePipelineTests(unittest.TestCase):
                          {'ContextWindowExceeded', 'AgentValidationError', 'score_missing'})
         self.assertEqual(diagnosis.n_status_reason.sum(), data.id.nunique())
         self.assertTrue(diagnosis.n_failed.eq(3).all())
-        self.assertFalse(list(self.analysis.glob('*manifest*')))
+        self.assertTrue((self.analysis / 'table_statistics_manifest.json').exists())
 
     def test_combined_source_change_does_not_replace_existing_outputs(self):
         self.combined_rows().to_csv(self.csv, index=False)
@@ -339,8 +339,7 @@ class TablePipelineTests(unittest.TestCase):
         normalized = analysis.load_scored_results(self.csv)
         return {
             'main_summary_stats': analysis.summarize_main_results(normalized, 16, 17, available_scores=True),
-            'generator_retrieval_gains': analysis.summarize_generator_retrieval_gains(
-                normalized, available_scores=True, average_only=True),
+            'generator_retrieval_gains': analysis.summarize_combined_retrieval_gains(normalized),
             'group_retrieval_gains': analysis.summarize_group_retrieval_gains(normalized, available_scores=True),
             'coverage_and_failures': analysis.summarize_coverage_and_failures(normalized),
         }
@@ -382,11 +381,14 @@ class TablePipelineTests(unittest.TestCase):
         rendered = {name: paths['table'].read_bytes() for name, paths in outputs.items()}
         for name, renderer in exporter.TABLES.items():
             input_name = 'main_summary_stats' if name == 'main_results' else exporter.TABLE_INPUTS[name]
-            self.assertEqual(rendered[name], renderer(original[input_name], available_scores=True).encode('utf-8'))
-        # Existing saved combined CSVs remain readable before the user regenerates them.
+            body = ''.join(rendered[name].decode('utf-8').splitlines(keepends=True)[4:])
+            self.assertEqual(body, renderer(original[input_name], available_scores=True))
+        # Legacy schemas still render through the public functions, but replacing
+        # a CSV without updating its provenance cannot overwrite verified tables.
         for name, frame in original.items():
             frame.to_csv(self.analysis / f'{name}.csv', index=False, na_rep='')
-        outputs = exporter.generate_tables(self.analysis, combined=True)
+        with self.assertRaisesRegex(ValueError, 'provenance manifest'):
+            exporter.generate_tables(self.analysis, combined=True)
         self.assertEqual(rendered, {name: paths['table'].read_bytes() for name, paths in outputs.items()})
 
     def test_combined_renderer_rejects_ambiguous_pvalue_columns_before_overwriting_tables(self):

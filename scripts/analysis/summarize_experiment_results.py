@@ -27,6 +27,7 @@ from scripts.analysis.table_statistics import (
     VARIANT_LABELS as ALL_VARIANT_LABELS,
     summarize_main_results,
     summarize_generator_retrieval_gains,
+    summarize_combined_retrieval_gains,
     summarize_group_retrieval_gains,
 )
 
@@ -409,8 +410,7 @@ def generate_table_statistics(results_path, output_dir=None, bootstrap_samples=1
             raise ValueError('Combined analysis requires every record/model/variant slot for four models and seven variants')
         summaries = {
             'main_summary_stats': summarize_main_results(results, bootstrap_samples, seed, available_scores=True),
-            'generator_retrieval_gains': summarize_generator_retrieval_gains(
-                results, available_scores=True, average_only=True),
+            'generator_retrieval_gains': summarize_combined_retrieval_gains(results),
             'group_retrieval_gains': summarize_group_retrieval_gains(results, available_scores=True),
             'coverage_and_failures': summarize_coverage_and_failures(results),
         }
@@ -421,6 +421,29 @@ def generate_table_statistics(results_path, output_dir=None, bootstrap_samples=1
         output_dir.mkdir(parents=True, exist_ok=True)
         for name, frame in summaries.items():
             frame.to_csv(output_dir / f'{name}.csv', index=False, na_rep='')
+        dataset_manifest = results_path.with_name('dataset_manifest.json')
+        manifest = {
+            'source_csv': str(results_path), 'source_csv_sha256': source_hash,
+            'dataset_manifest_sha256': _sha256(dataset_manifest) if dataset_manifest.exists() else None,
+            'rank': 1, 'diagnosis': 'BioLORD similarity', 'plan': 'Protocol-2 reference-action coverage',
+            'bootstrap_samples': bootstrap_samples, 'seed': seed,
+            'versions': {'numpy': np.__version__, 'pandas': pd.__version__, 'scipy': scipy_version},
+            'coverage_policy': 'Available scores for means; matched records for gains; genuine zeros retained; unusable references excluded',
+            'clustering': 'Patient UUID; CR1 Student-t tests with G-1 df; patient percentile bootstrap mean intervals',
+            'holm_families_per_outcome': {
+                'main_results': 'Six baseline comparisons within each generator',
+                'generator_retrieval_gains': 'Six within each individual generator; separate six for equal-four-generator averages',
+                'group_retrieval_gains': 'Eighteen: six variants by three groups, within each generator',
+                'history_contrasts': 'Eight: two group contrasts across four generators',
+            },
+            'directions': 'Primary one-sided improvement; exploratory two-sided tests use separate full families; missing tests retain positions',
+            'average_policy': 'All four generators required in both arms, equal weights within each record',
+            'condition_examples': results.id.nunique(), 'unique_patients': results.patient_uuid.nunique(),
+            'implementation_sha256': {str(path.relative_to(ROOT)): _sha256(path) for path in (
+                Path(__file__), Path(__file__).with_name('table_statistics.py'))},
+            'outputs_sha256': {f'{name}.csv': _sha256(output_dir / f'{name}.csv') for name in summaries},
+        }
+        (output_dir / 'table_statistics_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         return summaries
     run_path = results_path.with_name('run.json')
     run_bytes = run_path.read_bytes() if run_path.exists() else None

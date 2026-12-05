@@ -78,12 +78,38 @@ evaluations and the old experiment CSV are excluded. All three ranked prediction
 and diagnosis metrics are exported; treatment judging covers rank 1 only.
 
 `main_summary_stats.csv` replaces the main-results filename in this workflow.
-Generator gains contain **only** equal-generator averages: all four generator
+Generator gains contain individual-generator rows and equal-generator averages: all four generator
 scores in both arms are required per record before paired patient-clustered tests.
 Missing scores are excluded from means and paired tests, while genuine zeros are
 retained. The new `coverage_and_failures.csv` exposes statuses, denominators and
 failure reasons. Details and correction families are in the dataset
-README. No new provenance manifests or midterm report copies are written.
+README. Dataset, statistics and export manifests record input/code/settings and
+output hashes. No midterm report copies are written by default.
+
+To regenerate the final report appendix using the midterm table layouts:
+
+```bash
+python scripts/analysis/render_tables.py --appendix --report-dir ../CSCI-566-Final-Report/tables
+```
+
+This explicitly copies all four complete table environments to the final report,
+byte-identical to the analysis artifacts. The main table shows seven variants;
+the retrieval-gains and condition-group layouts select fixed retrieval only.
+Individual gain rows retain six-comparison families within each generator/outcome,
+matching main-result tests. Average rows retain a separate six-comparison family
+per outcome. Group tests retain eighteen comparisons per generator/outcome, and
+History contrasts retain both comparisons across four generators per outcome.
+Correction always precedes display filtering. Existing historical APIs and
+schemas retain their original policies.
+
+`dataset_manifest.json` links original results/run/input hashes to the validated
+protocol-2 checkpoints and CSVs. Checkpoint validation reconstructs each called
+judgment's exact prompt, reparses scored raw responses, and reuses the original
+CSV exporter in a temporary directory to verify the saved CSV. All original
+artifacts remain read-only. `table_statistics_manifest.json` records bootstrap
+settings, software/code fingerprints and output CSV hashes;
+`table_exports_manifest.json` records selected layout, input hashes, TeX hashes
+and report-copy hashes. Table comments carry the manifest and CSV fingerprints.
 
 Combined CSVs explicitly label p-values with `one_sided` or `two_sided` before
 the optional `_holm` suffix, including `history_contrast_p_value_one_sided_holm`.

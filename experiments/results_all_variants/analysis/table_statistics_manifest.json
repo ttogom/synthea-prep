@@ -1,0 +1,37 @@
+{
+  "source_csv": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/experiment_results.csv",
+  "source_csv_sha256": "bffb8776b7c15ecdee40e8de6b8b80c726e05d5be065b54a309b8e8bc9d9b5c2",
+  "dataset_manifest_sha256": "24316c9ee28fed4fb1e2f67d05227db8f928820f3eeac32e15768cd530b1ff35",
+  "rank": 1,
+  "diagnosis": "BioLORD similarity",
+  "plan": "Protocol-2 reference-action coverage",
+  "bootstrap_samples": 1000,
+  "seed": 20261114,
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1"
+  },
+  "coverage_policy": "Available scores for means; matched records for gains; genuine zeros retained; unusable references excluded",
+  "clustering": "Patient UUID; CR1 Student-t tests with G-1 df; patient percentile bootstrap mean intervals",
+  "holm_families_per_outcome": {
+    "main_results": "Six baseline comparisons within each generator",
+    "generator_retrieval_gains": "Six within each individual generator; separate six for equal-four-generator averages",
+    "group_retrieval_gains": "Eighteen: six variants by three groups, within each generator",
+    "history_contrasts": "Eight: two group contrasts across four generators"
+  },
+  "directions": "Primary one-sided improvement; exploratory two-sided tests use separate full families; missing tests retain positions",
+  "average_policy": "All four generators required in both arms, equal weights within each record",
+  "condition_examples": 2378,
+  "unique_patients": 2047,
+  "implementation_sha256": {
+    "scripts/analysis/summarize_experiment_results.py": "6fc31ecfb85bab4a049d1bb1a35dc4d1f15383c365176227bb7d1bfbe401cf6b",
+    "scripts/analysis/table_statistics.py": "6502a8e866920d4074029cc6f0894b8fbc52714b32128ddb49e8989052b575e7"
+  },
+  "outputs_sha256": {
+    "main_summary_stats.csv": "87532c084b96324024efa05088330de99b0c9bcc6f442f39ffdb5eac76a04a9b",
+    "generator_retrieval_gains.csv": "9fdc926184a7c9a47e793671c6315167622e7f034aa95cccaf07dd82495fa544",
+    "group_retrieval_gains.csv": "c05d67419656cd5da6c136ecda8d9e4ae8c3d4863b39d8a01e20dc33350c9440",
+    "coverage_and_failures.csv": "b3e49aa9c7db866b556fd4ca379dfa4fce248bcb42c09f7dea07f898e42b01d5"
+  }
+}

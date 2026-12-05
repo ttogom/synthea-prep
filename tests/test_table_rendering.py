@@ -345,6 +345,35 @@ class AvailableScoreRenderingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rendering.render_history_gains_over_others_table(data)
 
+    def test_final_appendix_preserves_fixed_panels_individuals_and_averages(self):
+        individuals = pd.concat([self.averages.assign(model=model, n_generators_averaged=1)
+                                 for model in rendering.MODEL_LABELS], ignore_index=True)
+        gains = pd.concat([self.averages, individuals], ignore_index=True)
+        text = rendering.render_generator_retrieval_gains_table(gains, available_scores=True, appendix=True)
+        self.assertEqual(text.count('Average across generators &'), 2)
+        self.assertEqual(text.count(r'$+0.08^{*}$'), 20)
+        self.assertNotIn('Agentic', text)
+        self.assertIn('separate six-comparison', text)
+        self.assertIn(r'\begin{table}[!htbp]', text)
+        with self.assertRaises(ValueError):
+            rendering.render_generator_retrieval_gains_table(gains.iloc[1:], available_scores=True, appendix=True)
+
+    def test_final_appendix_group_counts_paired_gains_bolding_and_full_family(self):
+        groups = self.groups.assign(family_size=18, n_eligible=24, n_baseline=21, n_retrieval=20, n_pairs=19)
+        # The winning raw arm can have a very small paired gain on a different cohort.
+        target = groups.variant.eq('patient_retrieval')
+        groups.loc[target, ['mean_retrieval', 'mean_difference', 'paired_mean_retrieval']] = [.6, .0049, .4149]
+        text = rendering.render_group_retrieval_gains_table(groups, available_scores=True, appendix=True)
+        self.assertEqual(text.count(r'\begin{table}'), 1)
+        self.assertEqual(text.count('$n=21$'), 24)
+        self.assertEqual(text.count('$n=19$'), 72)
+        self.assertEqual(text.count(r'\mathbf{+0.00}^{*}'), 24)
+        self.assertNotIn('Agentic', text)
+        self.assertIn('all eighteen comparisons', text)
+        for bad in (groups.iloc[1:], groups.assign(family_size=9), groups.assign(n_pairs=22)):
+            with self.assertRaises(ValueError):
+                rendering.render_group_retrieval_gains_table(bad, available_scores=True, appendix=True)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

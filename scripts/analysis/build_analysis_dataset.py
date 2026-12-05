@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
@@ -15,9 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.plan_judge_v2.inputs import load_by_id, sha256_file
-from scripts.plan_judge_v2.protocol import MATCH_CREDITS, protocol_identity
-from scripts.plan_judge_v2.runner import CSV_COLUMNS
+from scripts.plan_judge_v2.inputs import file_signature, load_by_id, scan_results, sha256_file
+from scripts.plan_judge_v2.protocol import MATCH_CREDITS, messages_sha256, parse_response, protocol_identity, render_messages
+from scripts.plan_judge_v2.runner import CSV_COLUMNS, export_csv
+from scripts.plan_judge_v2.store import latest_rows, summarize
 from scripts.analysis.table_statistics import VARIANT_LABELS
 
 
@@ -28,6 +30,41 @@ SOURCE_KEYS = {'labels', 'patients', 'models', 'protocol_version', 'rank', 'runs
 def _require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def _validate_checkpoint(directory, manifest, frame, items, patients):
+    """Re-export saved judgments read-only and verify their exact input prompts."""
+    path = directory / 'judgments.jsonl'
+    with path.open() as stream:
+        checkpoint = [json.loads(line) for line in stream if line.strip()]
+    expected = {item.key: item for item in items}
+    _require(all(row['run_id'] == manifest['run_id'] and row['rank'] == 1
+                 and (row['patient_id'], row['generator_model']) in expected for row in checkpoint),
+             'Checkpoint identity differs from judging manifest')
+    selected = latest_rows(checkpoint)
+    _require(not summarize(checkpoint, 3)[2], 'Duplicate final checkpoint judgments')
+    _require(set(selected) == set(expected), 'Missing checkpoint judgments')
+    for key, row in selected.items():
+        item = expected[key]
+        if row['attempt']:
+            _require(item.status == 'pending', 'Called judgment has unavailable inputs')
+            patient = patients[item.patient_id]
+            messages = render_messages(item.condition, patient['subjective'], patient['objective'],
+                                       item.reference_actions, item.generated_actions)
+            _require(messages_sha256(messages) == row['prompt_sha256'],
+                     'Judgment prompt does not match original plan/reference/context')
+            if row['status'] == 'scored':
+                parsed = parse_response(row['raw_response'], len(item.reference_actions), len(item.generated_actions))
+                _require(parsed == row['parsed'], 'Parsed judgment differs from original response')
+        else:
+            _require(item.status in ('empty', 'unavailable') and row['reason'] == item.reason,
+                     'Automatic judgment differs from original inputs')
+    # Reuse the original exporter, writing only in a temporary directory.
+    with TemporaryDirectory(prefix='table-judgment-check-') as temporary:
+        export_csv(temporary, manifest, checkpoint)
+        original_export = pd.read_csv(Path(temporary) / 'judgments.csv', keep_default_na=False)
+    _require(original_export.equals(frame), 'Judging CSV differs from original checkpoint')
+    return len(selected)
 
 
 def build_dataset(sources, output_dir=OUTPUT, root=ROOT):
@@ -42,7 +79,10 @@ def build_dataset(sources, output_dir=OUTPUT, root=ROOT):
              'Require all seven variants, exactly once')
     labels_path, patients_path = (root / sources[key] for key in ('labels', 'patients'))
     labels = load_by_id(labels_path, ('bin', 'condition', 'plan'))
+    patients = load_by_id(patients_path, ('subjective', 'objective'))
     hashes = {'labels': sha256_file(labels_path), 'patients': sha256_file(patients_path)}
+    source_files = {path: (sha256_file(path), file_signature(path)) for path in (labels_path, patients_path)}
+    provenance_runs = []
     records, judgments, seen_variants = [], [], set()
     cohort, judge_identity = None, None
     for source in sources['runs']:
@@ -52,6 +92,8 @@ def build_dataset(sources, output_dir=OUTPUT, root=ROOT):
                  'Each variant must have exactly one source run')
         seen_variants.update(variants)
         run_dir = root / source['path']
+        run_path = run_dir / 'run.json'
+        source_files[run_path] = (sha256_file(run_path), file_signature(run_path))
         _require(output_dir != run_dir and output_dir not in run_dir.parents,
                  'Output directory must not contain a source run')
         seen_ids, digest = set(), hashlib.sha256()
@@ -106,8 +148,22 @@ def build_dataset(sources, output_dir=OUTPUT, root=ROOT):
                         records.append(row)
         _require(seen_ids and (cohort is None or cohort == seen_ids), 'Runs must cover identical patient IDs')
         cohort = seen_ids
+        source_files[run_dir / 'results.jsonl'] = (digest.hexdigest(), file_signature(run_dir / 'results.jsonl'))
+        scan = scan_results(run_dir / 'results.jsonl', labels, patients, variants, models)
+        _require(scan.sha256 == digest.hexdigest(), 'Source results changed during validation')
+        run = json.loads(run_path.read_text())
+        _require(run['input']['sha256'] == hashes['patients']
+                 and run['evaluation']['labels_sha256'] == hashes['labels']
+                 and set(run['evaluation']['selected_patient_ids']) == seen_ids,
+                 'Original run metadata differs from inputs or selected cohort')
+        provenance_runs.append({'path': source['path'], 'variants': variants, 'records': len(seen_ids),
+                                'cohort_sha256': hashlib.sha256('\n'.join(sorted(seen_ids)).encode()).hexdigest(),
+                                'judgments': {}})
         for variant in variants:
             directory = run_dir / 'plan_judging_v2' / variant
+            for name in ('manifest.json', 'judgments.csv', 'judgments.jsonl'):
+                path = directory / name
+                source_files[path] = (sha256_file(path), file_signature(path))
             manifest = json.loads((directory / 'manifest.json').read_text())
             _require(manifest['protocol'] == protocol_identity(), 'Judging protocol mismatch')
             _require(manifest['variant'] == variant and manifest['selection']['rank'] == 1
@@ -140,6 +196,11 @@ def build_dataset(sources, output_dir=OUTPUT, root=ROOT):
                      'Judging CSV counts differ from manifest or contain unfinished work')
             _require(frame.status.isin(['scored', 'unavailable', 'error', 'invalid_response']).all(),
                      'Unknown judging status')
+            checked = _validate_checkpoint(directory, manifest, frame, scan.items[variant], patients)
+            provenance_runs[-1]['judgments'][variant] = {
+                'run_id': manifest['run_id'], 'rank': 1, 'validated_observations': checked,
+                'judge': manifest['judge'], 'protocol': manifest['protocol'],
+            }
             for field in ('coverage', 'penalized', 'harmful_count'):
                 numeric = pd.to_numeric(frame[field], errors='raise')
                 scored = frame.status.eq('scored')
@@ -183,9 +244,24 @@ def build_dataset(sources, output_dir=OUTPUT, root=ROOT):
                  'Judging generation status differs from source run')
     _require(len(patient_df) == len(judge_df) == len(cohort) * len(models) * len(seen_variants),
              'Combined denominator mismatch')
+    _require(all(file_signature(path) == signature and sha256_file(path) == fingerprint
+                 for path, (fingerprint, signature) in source_files.items()),
+             'Original inputs changed during dataset construction')
     output_dir.mkdir(parents=True, exist_ok=True)
     patient_df.to_csv(output_dir / 'experiment_results.csv', index=False, na_rep='')
     judge_df.to_csv(output_dir / 'plan_judgments_v2.csv', index=False, na_rep='')
+    manifest = {
+        'sources': sources, 'rank': 1, 'rows': len(patient_df), 'condition_examples': len(cohort),
+        'validation': 'Original input/run hashes, checkpoint re-export, exact prompt hashes and parsed responses; no judging rerun',
+        'runs': provenance_runs,
+        'inputs_sha256': {str(path.relative_to(root) if path.is_relative_to(root) else path): value[0]
+                          for path, value in source_files.items()},
+        'implementation_sha256': {str(path.relative_to(ROOT)): sha256_file(path) for path in (
+            Path(__file__), ROOT / 'scripts/plan_judge_v2/inputs.py', ROOT / 'scripts/plan_judge_v2/protocol.py',
+            ROOT / 'scripts/plan_judge_v2/runner.py', ROOT / 'scripts/plan_judge_v2/store.py')},
+        'outputs_sha256': {name: sha256_file(output_dir / name) for name in ('experiment_results.csv', 'plan_judgments_v2.csv')},
+    }
+    (output_dir / 'dataset_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     return patient_df, judge_df
 
 

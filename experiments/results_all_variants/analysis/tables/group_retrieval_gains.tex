@@ -1,140 +1,37 @@
-\begin{table*}[t]
+% Generated; do not edit numerical cells.
+% Statistics CSV SHA-256: c05d67419656cd5da6c136ecda8d9e4ae8c3d4863b39d8a01e20dc33350c9440
+% Statistics manifest SHA-256: f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3
+% Dataset manifest SHA-256: 24316c9ee28fed4fb1e2f67d05227db8f928820f3eeac32e15768cd530b1ff35
+\begin{table}[!htbp]
 \centering
-\scriptsize
-\begin{tabular}{llllll}
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l@{\hspace{2pt}}l@{\hspace{6pt}}l@{\hspace{8pt}}llll@{\hspace{8pt}}lll@{}}
 \toprule
-Group & Configuration & Diagnosis & $\Delta$ & Treatment & $\Delta$ \\
+ & & \multicolumn{4}{c}{Diagnoses} & \multicolumn{4}{c}{Treatment Plans} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+ & & & \multicolumn{3}{c}{\footnotesize $\Delta$ vs. No retrieval} & & \multicolumn{3}{c}{\footnotesize $\Delta$ vs. No retrieval} \\
+\cmidrule(lr){4-6}\cmidrule(lr){8-10}
+\shortstack[l]{Generator\\Model} & Group & {\footnotesize\shortstack[l]{No retrieval\\(score)}} & {\footnotesize\shortstack[l]{Sim. patient\\retrieval}} & {\footnotesize\shortstack[l]{Guideline\\retrieval}} & {\footnotesize Both} & {\footnotesize\shortstack[l]{No retrieval\\(score)}} & {\footnotesize\shortstack[l]{Sim. patient\\retrieval}} & {\footnotesize\shortstack[l]{Guideline\\retrieval}} & {\footnotesize Both} \\
 \midrule
-History & No retrieval & 0.6280 & -- & 0.3941 & -- \\
-History & Sim. patient retrieval & 0.6833 & $+0.0553^{**}$ & 0.4287 & $+0.0349$ \\
-History & Guideline retrieval & 0.6087 & $-0.0193$ & 0.3199 & $-0.0744$ \\
-History & Both & 0.6724 & $+0.0445^{**}$ & 0.3975 & $+0.0027$ \\
-History & Agentic sim. patient retrieval & 0.7316 & $+0.1037^{**}$ & 0.4467 & $+0.0523^{**}$ \\
-History & Agentic guideline retrieval & 0.5684 & $-0.0583$ & 0.4056 & $+0.0088$ \\
-History & Agentic both & 0.5960 & $-0.0252$ & 0.3859 & $+0.0000$ \\
+GPT-4o mini & History & \shortstack[l]{{\footnotesize $0.63$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.06}^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $-0.02$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $+0.04^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $0.39$}\\{\scriptsize $n=366$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.03}$}\\{\scriptsize $n=365$}} & \shortstack[l]{{\footnotesize $-0.07$}\\{\scriptsize $n=365$}} & \shortstack[l]{{\footnotesize $+0.00$}\\{\scriptsize $n=365$}} \\
+ & Acute & \shortstack[l]{{\footnotesize $0.78$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.06}^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $-0.01$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.03^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $0.28$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.10^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.15^{**}$}\\{\scriptsize $n=1790$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.17}^{**}$}\\{\scriptsize $n=1790$}} \\
+ & Control & \shortstack[l]{{\footnotesize $\mathbf{0.84}$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $-0.05$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $-0.01$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $-0.01$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $0.25$}\\{\scriptsize $n=126$}} & \shortstack[l]{{\footnotesize $+0.00$}\\{\scriptsize $n=115$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.13}^{**}$}\\{\scriptsize $n=112$}} & \shortstack[l]{{\footnotesize $+0.14^{**}$}\\{\scriptsize $n=114$}} \\
 \midrule
-Acute & No retrieval & 0.7828 & -- & 0.2769 & -- \\
-Acute & Sim. patient retrieval & 0.8406 & $+0.0579^{**}$ & 0.3721 & $+0.0952^{**}$ \\
-Acute & Guideline retrieval & 0.7761 & $-0.0067$ & 0.4230 & $+0.1465^{**}$ \\
-Acute & Both & 0.8082 & $+0.0255^{**}$ & 0.4455 & $+0.1686^{**}$ \\
-Acute & Agentic sim. patient retrieval & 0.8422 & $+0.0594^{**}$ & 0.3519 & $+0.0750^{**}$ \\
-Acute & Agentic guideline retrieval & 0.7674 & $-0.0156$ & 0.2751 & $-0.0017$ \\
-Acute & Agentic both & 0.8100 & $+0.0282^{**}$ & 0.3396 & $+0.0602^{**}$ \\
+Gemma 3 4B & History & \shortstack[l]{{\footnotesize $0.47$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $-0.10$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.11}^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $+0.06^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $\mathbf{0.26}$}\\{\scriptsize $n=367$}} & \shortstack[l]{{\footnotesize $-0.05$}\\{\scriptsize $n=364$}} & \shortstack[l]{{\footnotesize $-0.04$}\\{\scriptsize $n=362$}} & \shortstack[l]{{\footnotesize $-0.02$}\\{\scriptsize $n=366$}} \\
+ & Acute & \shortstack[l]{{\footnotesize $0.67$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $-0.16$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.04}^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.04^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $0.19$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $-0.07$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.09}^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.04^{**}$}\\{\scriptsize $n=1791$}} \\
+ & Control & \shortstack[l]{{\footnotesize $0.80$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $-0.04$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.03}^{**}$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $+0.02$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $\mathbf{0.53}$}\\{\scriptsize $n=126$}} & \shortstack[l]{{\footnotesize $-0.09$}\\{\scriptsize $n=110$}} & \shortstack[l]{{\footnotesize $-0.09$}\\{\scriptsize $n=117$}} & \shortstack[l]{{\footnotesize $-0.12$}\\{\scriptsize $n=118$}} \\
 \midrule
-Control & No retrieval & 0.8381 & -- & 0.2526 & -- \\
-Control & Sim. patient retrieval & 0.7889 & $-0.0491$ & 0.2605 & $-0.0036$ \\
-Control & Guideline retrieval & 0.8292 & $-0.0088$ & 0.3994 & $+0.1295^{**}$ \\
-Control & Both & 0.8253 & $-0.0127$ & 0.3945 & $+0.1447^{**}$ \\
-Control & Agentic sim. patient retrieval & 0.8113 & $-0.0268$ & 0.2620 & $+0.0201$ \\
-Control & Agentic guideline retrieval & 0.8007 & $-0.0374$ & 0.2367 & $-0.0338$ \\
-Control & Agentic both & 0.7472 & $-0.0901$ & 0.1568 & $-0.0863$ \\
+Llama 3.2 3B & History & \shortstack[l]{{\footnotesize $0.34$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $-0.02$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.14}^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $+0.06^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $0.09$}\\{\scriptsize $n=366$}} & \shortstack[l]{{\footnotesize $+0.02$}\\{\scriptsize $n=366$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.04}^{**}$}\\{\scriptsize $n=366$}} & \shortstack[l]{{\footnotesize $+0.04^{*}$}\\{\scriptsize $n=365$}} \\
+ & Acute & \shortstack[l]{{\footnotesize $0.51$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.04^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.18}^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.12^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $0.17$}\\{\scriptsize $n=1790$}} & \shortstack[l]{{\footnotesize $+0.05^{**}$}\\{\scriptsize $n=1789$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.20}^{**}$}\\{\scriptsize $n=1790$}} & \shortstack[l]{{\footnotesize $+0.16^{**}$}\\{\scriptsize $n=1790$}} \\
+ & Control & \shortstack[l]{{\footnotesize $0.74$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $-0.20$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.05}$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $-0.06$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $0.29$}\\{\scriptsize $n=134$}} & \shortstack[l]{{\footnotesize $-0.11$}\\{\scriptsize $n=129$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.12}^{**}$}\\{\scriptsize $n=120$}} & \shortstack[l]{{\footnotesize $+0.03$}\\{\scriptsize $n=124$}} \\
 \midrule
+Ministral 3 3B & History & \shortstack[l]{{\footnotesize $0.41$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $-0.01$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $+0.10^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.12}^{**}$}\\{\scriptsize $n=432$}} & \shortstack[l]{{\footnotesize $0.20$}\\{\scriptsize $n=366$}} & \shortstack[l]{{\footnotesize $+0.01$}\\{\scriptsize $n=365$}} & \shortstack[l]{{\footnotesize $+0.07^{**}$}\\{\scriptsize $n=365$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.12}^{**}$}\\{\scriptsize $n=365$}} \\
+ & Acute & \shortstack[l]{{\footnotesize $0.56$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.04^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.06}^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.05^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $0.31$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.04^{**}$}\\{\scriptsize $n=1789$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.10}^{**}$}\\{\scriptsize $n=1791$}} & \shortstack[l]{{\footnotesize $+0.09^{**}$}\\{\scriptsize $n=1791$}} \\
+ & Control & \shortstack[l]{{\footnotesize $0.63$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $+0.00$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $+0.05^{**}$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.07}^{**}$}\\{\scriptsize $n=155$}} & \shortstack[l]{{\footnotesize $0.34$}\\{\scriptsize $n=153$}} & \shortstack[l]{{\footnotesize $+0.02$}\\{\scriptsize $n=150$}} & \shortstack[l]{{\footnotesize $+0.04$}\\{\scriptsize $n=146$}} & \shortstack[l]{{\footnotesize $\mathbf{+0.06}$}\\{\scriptsize $n=148$}} \\
 \bottomrule
-\end{tabular}
-\caption{GPT-4o mini: group means use available scores; gains use matched pairs. Stars use one-sided Holm-adjusted improvement tests.}
-\end{table*}
-\begin{table*}[t]
-\centering
-\scriptsize
-\begin{tabular}{llllll}
-\toprule
-Group & Configuration & Diagnosis & $\Delta$ & Treatment & $\Delta$ \\
-\midrule
-History & No retrieval & 0.4704 & -- & 0.2641 & -- \\
-History & Sim. patient retrieval & 0.3687 & $-0.1016$ & 0.2118 & $-0.0499$ \\
-History & Guideline retrieval & 0.5813 & $+0.1109^{**}$ & 0.2221 & $-0.0389$ \\
-History & Both & 0.5278 & $+0.0574^{**}$ & 0.2452 & $-0.0182$ \\
-History & Agentic sim. patient retrieval & 0.3913 & $-0.0791$ & 0.1989 & $-0.0655$ \\
-History & Agentic guideline retrieval & 0.5182 & $+0.0488^{**}$ & 0.3701 & $+0.1020^{**}$ \\
-History & Agentic both & 0.4130 & $-0.0517$ & 0.2361 & $-0.0196$ \\
-\midrule
-Acute & No retrieval & 0.6685 & -- & 0.1935 & -- \\
-Acute & Sim. patient retrieval & 0.5099 & $-0.1586$ & 0.1263 & $-0.0671$ \\
-Acute & Guideline retrieval & 0.7083 & $+0.0398^{**}$ & 0.2869 & $+0.0934^{**}$ \\
-Acute & Both & 0.7042 & $+0.0357^{**}$ & 0.2344 & $+0.0409^{**}$ \\
-Acute & Agentic sim. patient retrieval & 0.5124 & $-0.1561$ & 0.1221 & $-0.0710$ \\
-Acute & Agentic guideline retrieval & 0.7182 & $+0.0498^{**}$ & 0.2122 & $+0.0183$ \\
-Acute & Agentic both & 0.7378 & $+0.0734^{**}$ & 0.2475 & $+0.0515^{**}$ \\
-\midrule
-Control & No retrieval & 0.8008 & -- & 0.5324 & -- \\
-Control & Sim. patient retrieval & 0.7652 & $-0.0356$ & 0.4501 & $-0.0917$ \\
-Control & Guideline retrieval & 0.8286 & $+0.0278^{**}$ & 0.4398 & $-0.0869$ \\
-Control & Both & 0.8234 & $+0.0227$ & 0.4039 & $-0.1215$ \\
-Control & Agentic sim. patient retrieval & 0.7499 & $-0.0509$ & 0.4645 & $-0.0922$ \\
-Control & Agentic guideline retrieval & 0.8061 & $+0.0054$ & 0.2878 & $-0.2237$ \\
-Control & Agentic both & 0.7376 & $-0.0615$ & 0.2729 & $-0.2634$ \\
-\midrule
-\bottomrule
-\end{tabular}
-\caption{Gemma 3 4B: group means use available scores; gains use matched pairs. Stars use one-sided Holm-adjusted improvement tests.}
-\end{table*}
-\begin{table*}[t]
-\centering
-\scriptsize
-\begin{tabular}{llllll}
-\toprule
-Group & Configuration & Diagnosis & $\Delta$ & Treatment & $\Delta$ \\
-\midrule
-History & No retrieval & 0.3418 & -- & 0.0886 & -- \\
-History & Sim. patient retrieval & 0.3262 & $-0.0156$ & 0.1115 & $+0.0232$ \\
-History & Guideline retrieval & 0.4833 & $+0.1416^{**}$ & 0.1303 & $+0.0421^{**}$ \\
-History & Both & 0.4000 & $+0.0583^{**}$ & 0.1248 & $+0.0365^{*}$ \\
-History & Agentic sim. patient retrieval & 0.3206 & $-0.0211$ & 0.0988 & $+0.0089$ \\
-History & Agentic guideline retrieval & 0.4169 & $+0.0747^{**}$ & 0.1927 & $+0.1035^{**}$ \\
-History & Agentic both & 0.3670 & $+0.0285$ & 0.1639 & $+0.0710^{**}$ \\
-\midrule
-Acute & No retrieval & 0.5126 & -- & 0.1691 & -- \\
-Acute & Sim. patient retrieval & 0.5504 & $+0.0378^{**}$ & 0.2145 & $+0.0454^{**}$ \\
-Acute & Guideline retrieval & 0.6966 & $+0.1839^{**}$ & 0.3717 & $+0.2025^{**}$ \\
-Acute & Both & 0.6310 & $+0.1183^{**}$ & 0.3329 & $+0.1637^{**}$ \\
-Acute & Agentic sim. patient retrieval & 0.5839 & $+0.0712^{**}$ & 0.2327 & $+0.0636^{**}$ \\
-Acute & Agentic guideline retrieval & 0.6754 & $+0.1629^{**}$ & 0.1923 & $+0.0228^{*}$ \\
-Acute & Agentic both & 0.6822 & $+0.1695^{**}$ & 0.2728 & $+0.1048^{**}$ \\
-\midrule
-Control & No retrieval & 0.7420 & -- & 0.2935 & -- \\
-Control & Sim. patient retrieval & 0.5371 & $-0.2049$ & 0.1905 & $-0.1053$ \\
-Control & Guideline retrieval & 0.7884 & $+0.0464$ & 0.4333 & $+0.1208^{**}$ \\
-Control & Both & 0.6833 & $-0.0587$ & 0.3513 & $+0.0316$ \\
-Control & Agentic sim. patient retrieval & 0.5371 & $-0.2049$ & 0.2174 & $-0.0706$ \\
-Control & Agentic guideline retrieval & 0.7591 & $+0.0171$ & 0.2034 & $-0.0948$ \\
-Control & Agentic both & 0.6020 & $-0.1434$ & 0.1562 & $-0.1389$ \\
-\midrule
-\bottomrule
-\end{tabular}
-\caption{Llama 3.2 3B: group means use available scores; gains use matched pairs. Stars use one-sided Holm-adjusted improvement tests.}
-\end{table*}
-\begin{table*}[t]
-\centering
-\scriptsize
-\begin{tabular}{llllll}
-\toprule
-Group & Configuration & Diagnosis & $\Delta$ & Treatment & $\Delta$ \\
-\midrule
-History & No retrieval & 0.4113 & -- & 0.2026 & -- \\
-History & Sim. patient retrieval & 0.4062 & $-0.0052$ & 0.2129 & $+0.0089$ \\
-History & Guideline retrieval & 0.5070 & $+0.0957^{**}$ & 0.2757 & $+0.0728^{**}$ \\
-History & Both & 0.5347 & $+0.1234^{**}$ & 0.3219 & $+0.1205^{**}$ \\
-History & Agentic sim. patient retrieval & 0.4409 & $+0.0295$ & 0.2194 & $+0.0158$ \\
-History & Agentic guideline retrieval & 0.4833 & $+0.0717^{**}$ & 0.4052 & $+0.1990^{**}$ \\
-History & Agentic both & 0.5031 & $+0.0941^{**}$ & 0.3415 & $+0.1402^{**}$ \\
-\midrule
-Acute & No retrieval & 0.5563 & -- & 0.3063 & -- \\
-Acute & Sim. patient retrieval & 0.5980 & $+0.0417^{**}$ & 0.3452 & $+0.0394^{**}$ \\
-Acute & Guideline retrieval & 0.6203 & $+0.0641^{**}$ & 0.4077 & $+0.1015^{**}$ \\
-Acute & Both & 0.6098 & $+0.0535^{**}$ & 0.3920 & $+0.0857^{**}$ \\
-Acute & Agentic sim. patient retrieval & 0.5896 & $+0.0333^{**}$ & 0.3318 & $+0.0254^{*}$ \\
-Acute & Agentic guideline retrieval & 0.6218 & $+0.0657^{**}$ & 0.3958 & $+0.0898^{**}$ \\
-Acute & Agentic both & 0.6488 & $+0.0924^{**}$ & 0.3988 & $+0.0942^{**}$ \\
-\midrule
-Control & No retrieval & 0.6300 & -- & 0.3361 & -- \\
-Control & Sim. patient retrieval & 0.6262 & $-0.0038$ & 0.3580 & $+0.0217$ \\
-Control & Guideline retrieval & 0.6821 & $+0.0521^{**}$ & 0.3688 & $+0.0365$ \\
-Control & Both & 0.7043 & $+0.0743^{**}$ & 0.3994 & $+0.0586$ \\
-Control & Agentic sim. patient retrieval & 0.6109 & $-0.0191$ & 0.3322 & $-0.0055$ \\
-Control & Agentic guideline retrieval & 0.6618 & $+0.0317$ & 0.3266 & $-0.0091$ \\
-Control & Agentic both & 0.6551 & $+0.0293$ & 0.3405 & $+0.0109$ \\
-\midrule
-\bottomrule
-\end{tabular}
-\caption{Ministral 3 3B: group means use available scores; gains use matched pairs. Stars use one-sided Holm-adjusted improvement tests.}
-\end{table*}
+\end{tabular*}
+\captionsetup{justification=raggedright,singlelinecheck=false}
+\caption{Diagnosis and treatment-plan results by condition group for fixed retrieval. Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 reference-action coverage. Both range from 0 to 1. Missing scores are excluded, genuine zeros retained, and unavailable treatment references excluded. Treatment History includes hypertension only; COPD references are record artifacts. Baseline cells show available-case scores and scored counts; retrieval cells show matched-record gains and pair counts. Because cohorts can differ, adding a gain to the displayed baseline need not equal the raw retrieval mean. Bold identifies the largest unrounded available-case arm mean among the four fixed configurations in each generator/group/outcome. $^{*}p<0.05$, $^{**}p<0.01$: one-sided CR1 patient-clustered Student-$t$ improvement tests. Holm adjustment retains all eighteen comparisons (six retrieval variants by three groups) within each generator/outcome before selecting the fixed variants shown here.}
+\label{tab:group-retrieval-gains}
+\end{table}

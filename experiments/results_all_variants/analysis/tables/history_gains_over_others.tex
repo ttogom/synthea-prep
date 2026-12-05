@@ -1,3 +1,7 @@
+% Generated; do not edit numerical cells.
+% Statistics CSV SHA-256: c05d67419656cd5da6c136ecda8d9e4ae8c3d4863b39d8a01e20dc33350c9440
+% Statistics manifest SHA-256: f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3
+% Dataset manifest SHA-256: 24316c9ee28fed4fb1e2f67d05227db8f928820f3eeac32e15768cd530b1ff35
 % Generated from group_retrieval_gains.csv; regenerate rather than editing numerical cells.
 \begin{table}[!hbp]
 \centering
@@ -29,6 +33,6 @@ Ministral 3 3B & $-0.001$ & $-0.013$ \\
 \bottomrule
 \end{tabular*}
 \captionsetup{justification=raggedright,singlelinecheck=false}
-\caption{Differences in gains from similar-patient retrieval over No retrieval: History minus Acute (a) or Control (b). Positive values favor History, including a smaller decline. $^{*}p<0.05$, $^{**}p<0.01$: one-sided patient-clustered tests, Holm-adjusted across both comparisons and all generators per score type. Dashes indicate unavailable comparisons.}
+\caption{Differences in gains from similar-patient retrieval over No retrieval: History minus Acute (a) or Control (b). Positive values favor History, including a smaller decline. $^{*}p<0.05$, $^{**}p<0.01$: one-sided patient-clustered tests, Holm-adjusted across both comparisons and all generators per score type. Dashes indicate unavailable comparisons. Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 reference-action coverage. Both range from 0 to 1. Missing scores are excluded, genuine zeros retained, and unavailable treatment references excluded. Treatment History includes hypertension only; COPD references are record artifacts. Each group gain uses matched records. Direct two-group CR1 Student-$t$ contrasts cluster jointly by patient, including patients contributing to both groups. The Holm family contains all eight contrasts per outcome.}
 \label{tab:history-gains-over-others}
 \end{table}

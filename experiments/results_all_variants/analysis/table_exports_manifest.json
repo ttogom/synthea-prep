@@ -1,0 +1,65 @@
+{
+  "statistics": "Uses saved means, intervals, coverage and adjusted p-values; no statistics recomputed.",
+  "tables": {
+    "main_results": {
+      "input_csv": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/main_summary_stats.csv",
+      "input_csv_sha256": "87532c084b96324024efa05088330de99b0c9bcc6f442f39ffdb5eac76a04a9b",
+      "table_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/tables/main_summary_stats.tex",
+      "table_sha256": "7132d80b17989f192aefd2260959afbe87f87fb8a2e83e5debaf52f1e277e742",
+      "implementation_sha256": {
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/render_tables.py": "3d7b754f7ff3a9b3f5d59d42b1de7d0ac92d867a5c3ee6a3b09783b65048d48b",
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/table_rendering.py": "a42de488293851817ed81aae54ee926e82602d8dba02cef690d85ae9c439cd9c"
+      },
+      "created_at_utc": "2026-12-05T23:30:30.226484+00:00",
+      "layout": "final one-column appendix",
+      "statistics_manifest_sha256": "f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3",
+      "report_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/CSCI-566-Final-Report/tables/main_results.tex",
+      "report_sha256": "7132d80b17989f192aefd2260959afbe87f87fb8a2e83e5debaf52f1e277e742"
+    },
+    "generator_retrieval_gains": {
+      "input_csv": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/generator_retrieval_gains.csv",
+      "input_csv_sha256": "9fdc926184a7c9a47e793671c6315167622e7f034aa95cccaf07dd82495fa544",
+      "table_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/tables/generator_retrieval_gains.tex",
+      "table_sha256": "baee3f45ffdd55eab6cdc5cded81663263f98b867c635ab0084322ab6a048ca2",
+      "implementation_sha256": {
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/render_tables.py": "3d7b754f7ff3a9b3f5d59d42b1de7d0ac92d867a5c3ee6a3b09783b65048d48b",
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/table_rendering.py": "a42de488293851817ed81aae54ee926e82602d8dba02cef690d85ae9c439cd9c"
+      },
+      "created_at_utc": "2026-12-05T23:30:30.226697+00:00",
+      "layout": "final one-column appendix",
+      "statistics_manifest_sha256": "f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3",
+      "report_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/CSCI-566-Final-Report/tables/generator_retrieval_gains.tex",
+      "report_sha256": "baee3f45ffdd55eab6cdc5cded81663263f98b867c635ab0084322ab6a048ca2"
+    },
+    "group_retrieval_gains": {
+      "input_csv": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/group_retrieval_gains.csv",
+      "input_csv_sha256": "c05d67419656cd5da6c136ecda8d9e4ae8c3d4863b39d8a01e20dc33350c9440",
+      "table_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/tables/group_retrieval_gains.tex",
+      "table_sha256": "3765bdc951301ec652b4e046e58b00551b6d5c40c6d0e6e7f38031fa159f497f",
+      "implementation_sha256": {
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/render_tables.py": "3d7b754f7ff3a9b3f5d59d42b1de7d0ac92d867a5c3ee6a3b09783b65048d48b",
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/table_rendering.py": "a42de488293851817ed81aae54ee926e82602d8dba02cef690d85ae9c439cd9c"
+      },
+      "created_at_utc": "2026-12-05T23:30:30.226882+00:00",
+      "layout": "final one-column appendix",
+      "statistics_manifest_sha256": "f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3",
+      "report_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/CSCI-566-Final-Report/tables/group_retrieval_gains.tex",
+      "report_sha256": "3765bdc951301ec652b4e046e58b00551b6d5c40c6d0e6e7f38031fa159f497f"
+    },
+    "history_gains_over_others": {
+      "input_csv": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/group_retrieval_gains.csv",
+      "input_csv_sha256": "c05d67419656cd5da6c136ecda8d9e4ae8c3d4863b39d8a01e20dc33350c9440",
+      "table_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/experiments/results_all_variants/analysis/tables/history_gains_over_others.tex",
+      "table_sha256": "06e0155435600435449a70450c55e7557ac44a0d50d4a1f323972d570816e8ad",
+      "implementation_sha256": {
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/render_tables.py": "3d7b754f7ff3a9b3f5d59d42b1de7d0ac92d867a5c3ee6a3b09783b65048d48b",
+        "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/synthea-prep/scripts/analysis/table_rendering.py": "a42de488293851817ed81aae54ee926e82602d8dba02cef690d85ae9c439cd9c"
+      },
+      "created_at_utc": "2026-12-05T23:30:30.227064+00:00",
+      "layout": "final one-column appendix",
+      "statistics_manifest_sha256": "f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3",
+      "report_path": "/Users/rasikaramanan/Documents/usc/by_semester/f26/csci566/project/CSCI-566-Final-Report/tables/history_gains_over_others.tex",
+      "report_sha256": "06e0155435600435449a70450c55e7557ac44a0d50d4a1f323972d570816e8ad"
+    }
+  }
+}

@@ -1,8 +1,8 @@
 """Render the four report tables from three saved statistics CSVs.
 
 Run after summarize_experiment_results.py --csv-only. The combined workflow
-writes only experiment artifacts. Explicitly selected historical analysis
-directories can also update report copies unless --analysis-only is set.
+writes experiment artifacts unless --report-dir is explicitly supplied.
+Use --appendix for the midterm layouts adapted to a one-column final appendix.
 Use --table to select one. No statistical tests or judging are run.
 """
 
@@ -44,7 +44,7 @@ TABLE_INPUTS = {name: name for name in TABLES}
 TABLE_INPUTS['history_gains_over_others'] = 'group_retrieval_gains'
 
 
-def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=None, *, combined=False):
+def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=None, *, combined=False, appendix=False):
     """Save selected TeX files, optional report copies, and byte-level provenance.
 
     Validate every selected CSV before changing any table. A single-table refresh
@@ -55,6 +55,11 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
     names = list(TABLES) if table_names is None else ([table_names] if isinstance(table_names, str) else list(table_names))
     if not names or len(set(names)) != len(names) or set(names) - set(TABLES):
         raise ValueError('Select distinct table names from: ' + ', '.join(TABLES))
+    if appendix and not combined:
+        raise ValueError('Final appendix tables require the combined protocol-2 analysis')
+    statistics_path = analysis_dir / 'table_statistics_manifest.json'
+    statistics_bytes = statistics_path.read_bytes() if statistics_path.exists() else None
+    statistics = json.loads(statistics_bytes) if statistics_bytes else {}
     prepared = {}
     for name in names:
         input_name = 'main_summary_stats' if combined and name == 'main_results' else TABLE_INPUTS[name]
@@ -64,19 +69,19 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
         if combined:
             if any(old in scores and new in scores for old, new in ONE_SIDED_P_VALUE_COLUMNS.items()):
                 raise ValueError('Ambiguous one-sided p-value columns')
+            if statistics.get('outputs_sha256', {}).get(source.name) != hashlib.sha256(snapshot).hexdigest():
+                raise ValueError('Statistics CSV does not match its provenance manifest')
             scores = scores.rename(columns={new: old for old, new in ONE_SIDED_P_VALUE_COLUMNS.items()})
-        prepared[name] = (source, snapshot, (TABLES[name](scores, available_scores=True) if combined
-                                             else TABLES[name](scores)).encode('utf-8'))
+        snippet = (TABLES[name](scores, available_scores=True, appendix=appendix) if combined
+                   else TABLES[name](scores))
+        if combined:
+            snippet = ('% Generated; do not edit numerical cells.\n'
+                       f'% Statistics CSV SHA-256: {hashlib.sha256(snapshot).hexdigest()}\n'
+                       f'% Statistics manifest SHA-256: {hashlib.sha256(statistics_bytes).hexdigest()}\n'
+                       f'% Dataset manifest SHA-256: {statistics.get("dataset_manifest_sha256")}\n' + snippet)
+        prepared[name] = (source, snapshot, snippet.encode('utf-8'))
     if combined:
         (analysis_dir / 'figures').mkdir(parents=True, exist_ok=True)
-        outputs = {}
-        for name, (_, _, snippet) in prepared.items():
-            output_name = 'main_summary_stats' if name == 'main_results' else name
-            destination = analysis_dir / 'tables' / f'{output_name}.tex'
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(snippet)
-            outputs[name] = {'table': destination}
-        return outputs
     manifest_path = analysis_dir / 'table_exports_manifest.json'
     previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     records = previous.get('tables', {})
@@ -86,7 +91,8 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
     }
     outputs = {}
     for name, (source, snapshot, snippet) in prepared.items():
-        destination = analysis_dir / 'tables' / f'{name}.tex'
+        output_name = 'main_summary_stats' if combined and name == 'main_results' else name
+        destination = analysis_dir / 'tables' / f'{output_name}.tex'
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(snippet)
         record = {
@@ -94,6 +100,8 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
             'table_path': str(destination), 'table_sha256': hashlib.sha256(snippet).hexdigest(),
             'implementation_sha256': implementations,
             'created_at_utc': datetime.now(timezone.utc).isoformat(),
+            'layout': 'final one-column appendix' if appendix else 'default',
+            'statistics_manifest_sha256': hashlib.sha256(statistics_bytes).hexdigest() if statistics_bytes else None,
         }
         outputs[name] = {'table': destination}
         if report_dir is not None:
@@ -119,13 +127,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--analysis-dir', type=Path, default=DEFAULT_ANALYSIS)
     parser.add_argument('--table', choices=tuple(TABLES), action='append', help='Select one table; repeat to select several.')
-    parser.add_argument('--report-dir', type=Path, default=DEFAULT_REPORT_DIR)
+    parser.add_argument('--report-dir', type=Path, help='Explicit report tables directory; historical exports default to midterm figures')
     parser.add_argument('--analysis-only', action='store_true', help='Write experiment TeX files without updating report copies.')
+    parser.add_argument('--appendix', action='store_true', help='Preserve midterm layouts with final protocol-2 notes for a one-column appendix.')
     args = parser.parse_args(argv)
     combined = (args.analysis_dir.resolve() == DEFAULT_ANALYSIS.resolve()
                 or (args.analysis_dir / 'main_summary_stats.csv').exists())
-    outputs = generate_tables(args.analysis_dir, args.table, None if args.analysis_only else args.report_dir,
-                              combined=combined)
+    report_dir = None if args.analysis_only else (args.report_dir if combined else args.report_dir or DEFAULT_REPORT_DIR)
+    outputs = generate_tables(args.analysis_dir, args.table, report_dir,
+                              combined=combined, appendix=args.appendix)
     for name, paths in outputs.items():
         print(f"Saved {name}: {paths['table']}")
         if 'report' in paths:

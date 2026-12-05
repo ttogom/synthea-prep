@@ -228,6 +228,30 @@ def summarize_generator_retrieval_gains(results, metrics=("diagnosis", "plan"),
     return _with_exploratory_two_sided_checks(summary, ("metric",), "mean_difference")
 
 
+def summarize_combined_retrieval_gains(results):
+    """Retain all six comparisons before selecting fixed sources for display.
+
+    The existing average-only six-test family is unchanged. Individual rows
+    use six tests per generator/outcome, matching the main-results families.
+    Reuse the same pairing and CR1 tests; do not put all generators in a new
+    joint correction family. Historical four-arm APIs remain unchanged.
+    """
+    average = summarize_generator_retrieval_gains(
+        results, available_scores=True, average_only=True,
+    )
+    blocks = [average]
+    comparisons = tuple((variant, "llm_only") for variant in active_variants(results)[1:])
+    for model, frame in results.groupby("model", sort=True):
+        individual = _summarize_paired_significance(
+            frame, ("diagnosis", "plan"), comparisons, "greater", available_scores=True,
+        )
+        individual["n_generators_averaged"] = 1
+        blocks.append(_with_exploratory_two_sided_checks(
+            individual, ("metric",), "mean_difference",
+        ))
+    return pd.concat(blocks, ignore_index=True)
+
+
 def summarize_agentic_counterpart_comparisons(results):
     """Six two-sided agentic-minus-fixed tests on within-record model averages.
 

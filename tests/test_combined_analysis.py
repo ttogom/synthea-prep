@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from scripts.analysis import build_analysis_dataset as builder
 from scripts.analysis import render_tables, summarize_experiment_results as analysis, table_statistics as stats
-from scripts.plan_judge_v2 import protocol, runner
+from scripts.plan_judge_v2 import inputs, protocol, runner
 
 
 SOURCE_CONFIG = yaml.safe_load((builder.OUTPUT / 'sources.yaml').read_text())
@@ -81,8 +81,17 @@ class CombinedExportTests(unittest.TestCase):
                 records.append({'id': label['id'], 'variants': variants})
             write_jsonl(run_dir / 'results.jsonl', records)
             (run_dir / 'experiment_results.csv').write_text('OBSOLETE PROTOCOL ONE CSV: NEVER READ\n')
-            (run_dir / 'run.json').write_text('{"plan_evaluation": {"protocol": {"version": 1}}}')
+            (run_dir / 'run.json').write_text(json.dumps({
+                'input': {'sha256': digest(self.root / 'patients.jsonl')},
+                'evaluation': {'labels_sha256': digest(self.root / 'labels.jsonl'),
+                               'selected_patient_ids': [r['id'] for r in labels]},
+                'plan_evaluation': {'protocol': {'version': 1}},
+            }))
+            patients = inputs.load_by_id(self.root / 'patients.jsonl', ('subjective', 'objective'))
+            scan = inputs.scan_results(run_dir / 'results.jsonl', {r['id']: r for r in labels},
+                                       patients, source['variants'], MODELS)
             for variant in source['variants']:
+                items = {item.key: item for item in scan.items[variant]}
                 rows = []
                 manifest = {'variant': variant, 'run_id': variant, 'protocol': protocol.protocol_identity(),
                             'judge': judge, 'selection': {'rank': 1, 'sample': None,
@@ -111,6 +120,11 @@ class CombinedExportTests(unittest.TestCase):
                         elif slot['predictions'][0]['plan'] == []:
                             row.update(attempt=0, reason='empty_generated_plan', parsed=None,
                                        credits=[0, 0], coverage=0., penalized=0.)
+                        if row['attempt']:
+                            item = items[record['id'], model]
+                            row['prompt_sha256'] = protocol.messages_sha256(protocol.render_messages(
+                                item.condition, 'S', 'O', item.reference_actions, item.generated_actions))
+                            row['raw_response'] = json.dumps(row['parsed'])
                         rows.append(row)
                 counts = {'plans': len(rows), 'scored': sum(r['status'] == 'scored' for r in rows),
                           'unavailable': sum(r['status'] == 'unavailable' for r in rows),
@@ -120,6 +134,7 @@ class CombinedExportTests(unittest.TestCase):
                 directory = run_dir / 'plan_judging_v2' / variant
                 directory.mkdir(parents=True)
                 (directory / 'manifest.json').write_text(json.dumps(manifest))
+                write_jsonl(directory / 'judgments.jsonl', rows)
                 runner.export_csv(directory, manifest, rows)
         self.originals = {p: digest(p) for p in self.root.rglob('*') if p.is_file()}
 
@@ -127,7 +142,7 @@ class CombinedExportTests(unittest.TestCase):
         source = next(s for s in self.sources['runs'] if variant in s['variants'])
         return self.root / source['path'] / 'plan_judging_v2' / variant / 'judgments.csv'
 
-    def test_full_pipeline_and_no_protocol_one_or_provenance(self):
+    def test_full_pipeline_protocol_two_and_provenance_report_copies(self):
         frame, judgments = builder.build_dataset(self.sources, self.output, self.root)
         self.assertEqual(len(frame), 12 * 4 * 7)
         self.assertEqual(len(judgments), len(frame))
@@ -154,13 +169,27 @@ class CombinedExportTests(unittest.TestCase):
         self.assertIn('p_value_one_sided_holm', gains)
         self.assertNotIn('p_value', gains)
         self.assertNotIn('p_value_holm', gains)
-        self.assertEqual(set(gains.model), {'model_average'})
+        self.assertEqual(set(gains.model), {*MODELS, 'model_average'})
         self.assertTrue(gains.family_size.eq(6).all())
-        self.assertTrue(gains.n_generators_averaged.eq(4).all())
+        self.assertTrue(gains.loc[gains.model.eq('model_average'), 'n_generators_averaged'].eq(4).all())
+        self.assertTrue(gains.loc[~gains.model.eq('model_average'), 'n_generators_averaged'].eq(1).all())
         report = self.root / 'report'
-        outputs = render_tables.generate_tables(self.output / 'analysis', report_dir=report, combined=True)
+        outputs = render_tables.generate_tables(self.output / 'analysis', report_dir=report, combined=True, appendix=True)
         self.assertEqual(len(outputs), 4)
-        self.assertFalse(report.exists())
+        for name, paths in outputs.items():
+            self.assertEqual(paths['table'].read_bytes(), paths['report'].read_bytes())
+            text = paths['report'].read_text()
+            self.assertEqual(text.count(r'\caption{'), 1)
+            self.assertEqual(text.count(r'\label{'), 1)
+            self.assertNotIn(r'\begin{table*}', text)
+            self.assertIn('protocol-2', text)
+        retrieval = outputs['generator_retrieval_gains']['report'].read_text()
+        self.assertEqual(retrieval.count('Average across generators &'), 2)
+        self.assertEqual(retrieval.count('GPT-4o mini &'), 2)
+        self.assertNotIn('Agentic', retrieval)
+        group_text = outputs['group_retrieval_gains']['report'].read_text()
+        self.assertNotIn('Agentic', group_text)
+        self.assertEqual(group_text.count('$n='), 4 * 3 * 8)
         self.assertTrue((self.output / 'analysis/tables/main_summary_stats.tex').exists())
         self.assertTrue((self.output / 'analysis/figures').is_dir())
         self.assertFalse(list(self.output.rglob('.gitkeep')))
@@ -173,8 +202,11 @@ class CombinedExportTests(unittest.TestCase):
             self.assertEqual(group.iloc[0].n_unavailable, original.status.eq('unavailable').sum())
             self.assertEqual(group.iloc[0].n_failed, original.status.eq('invalid_response').sum())
             self.assertEqual(group.iloc[0].n_scored, original.status.eq('scored').sum())
-        self.assertFalse(list(self.output.rglob('*manifest*')))
-        self.assertFalse(list(self.output.rglob('main_results.*')))
+        dataset_manifest = json.loads((self.output / 'dataset_manifest.json').read_text())
+        self.assertEqual(dataset_manifest['rows'], len(saved))
+        self.assertEqual(dataset_manifest['outputs_sha256']['experiment_results.csv'], digest(data_path))
+        self.assertTrue((self.output / 'analysis/table_statistics_manifest.json').exists())
+        self.assertTrue((self.output / 'analysis/table_exports_manifest.json').exists())
         for path, value in self.originals.items():
             self.assertEqual(digest(path), value, path)
         # The CSV-only command recognizes a protocol-2 export outside the default directory.
@@ -189,6 +221,44 @@ class CombinedExportTests(unittest.TestCase):
         builder.build_dataset(self.sources, self.output, self.root)
         analysis.generate_table_statistics(self.output / 'experiment_results.csv', bootstrap_samples=32, combined=True)
         self.assertEqual(before, {p.relative_to(self.output): digest(p) for p in self.output.rglob('*') if p.is_file()})
+
+    def test_prompt_checkpoint_and_run_metadata_tampering_is_rejected_without_writes(self):
+        path = self.csv_path().with_name('judgments.jsonl')
+        original = path.read_bytes()
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        called = next(i for i, row in enumerate(rows) if row['attempt'])
+        for field, value in [('prompt_sha256', 'wrong'), ('raw_response', '{}'), ('coverage', .123)]:
+            modified = copy.deepcopy(rows)
+            modified[called][field] = value
+            write_jsonl(path, modified)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                builder.build_dataset(self.sources, self.output, self.root)
+            self.assertFalse(self.output.exists())
+        path.write_bytes(original)
+        write_jsonl(path, rows + [rows[called]])
+        with self.assertRaisesRegex(ValueError, 'Duplicate final'):
+            builder.build_dataset(self.sources, self.output, self.root)
+        self.assertFalse(self.output.exists())
+        path.write_bytes(original)
+        run_path = self.root / self.sources['runs'][0]['path'] / 'run.json'
+        metadata = json.loads(run_path.read_text())
+        metadata['evaluation']['selected_patient_ids'].pop()
+        run_path.write_text(json.dumps(metadata))
+        with self.assertRaisesRegex(ValueError, 'run metadata'):
+            builder.build_dataset(self.sources, self.output, self.root)
+
+    def test_csv_tampering_and_wrong_family_rejected_before_report_copy(self):
+        builder.build_dataset(self.sources, self.output, self.root)
+        analysis.generate_table_statistics(self.output / 'experiment_results.csv', bootstrap_samples=32, combined=True)
+        path = self.output / 'analysis/main_summary_stats.csv'
+        path.write_text(path.read_text().replace('0.31', '0.32'))
+        # Make the change unconditional even if formatting differs.
+        with path.open('a') as stream:
+            stream.write('\n')
+        with self.assertRaisesRegex(ValueError, 'provenance manifest'):
+            render_tables.generate_tables(self.output / 'analysis', report_dir=self.root / 'report',
+                                          combined=True, appendix=True)
+        self.assertFalse((self.root / 'report').exists())
 
     def test_rejects_protocol_one_and_bad_csv_before_writing(self):
         path = self.csv_path()

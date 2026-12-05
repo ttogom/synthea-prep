@@ -22,6 +22,20 @@ METRICS = ("diagnosis", "plan")
 GROUPS = ("history", "acute", "control")
 
 
+PRIMARY_NOTE = (r'Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 '
+                r'reference-action coverage. Both range from 0 to 1. Missing scores are '
+                r'excluded, genuine zeros retained, and unavailable treatment references excluded. '
+                r'Treatment History includes hypertension only; COPD references are record artifacts. ')
+
+
+def _appendix_layout(text):
+    """Keep the midterm layouts at full one-column appendix width."""
+    return (text.replace(r'\begin{table*}[!b]', r'\begin{table}[!htbp]')
+            .replace(r'\begin{table*}[!htbp]', r'\begin{table}[!htbp]')
+            .replace(r'\begin{table}[t]', r'\begin{table}[!htbp]')
+            .replace(r'\end{table*}', r'\end{table}'))
+
+
 ESCAPES = {
     "\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$",
     "#": r"\#", "_": r"\_", "{": r"\{", "}": r"\}",
@@ -132,7 +146,7 @@ def _render_available_groups(data):
     return '\n'.join(lines) + '\n'
 
 
-def render_main_results_table(scores, *, available_scores=False):
+def render_main_results_table(scores, *, available_scores=False, appendix=False):
     """Render main-results means, mean CIs, and baseline-improvement significance stars."""
     columns = {"model", "variant", "metric", "mean_score", "coverage_complete",
                "mean_ci_low", "mean_ci_high", "baseline_delta", "p_value_holm"}
@@ -205,23 +219,44 @@ def render_main_results_table(scores, *, available_scores=False):
         r"\label{tab:main-results}",
         r"\end{table*}",
     ]
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    if appendix:
+        start, end = text.index(r'\caption{'), text.index(r'\label{')
+        caption = (r'Mean diagnosis and treatment-plan scores by generator and retrieval configuration. '
+                   + PRIMARY_NOTE + r'Pointwise 95\% confidence intervals use patient-cluster '
+                   r'percentile bootstrap resampling. Bold marks the largest unrounded '
+                   r'available-case mean per generator/outcome. $^{*}p<0.05$, $^{**}p<0.01$: '
+                   r'one-sided matched-record CR1 patient-clustered Student-$t$ tests against No retrieval, '
+                   r'Holm-adjusted across all six retrieval configurations within each generator/outcome. '
+                   r'Intervals and means use available scores; tests use matched pairs.')
+        text = text[:start] + r'\caption{' + caption + '}\n' + text[end:]
+        return _appendix_layout(text)
+    return text
 
 
-def render_generator_retrieval_gains_table(summary, *, available_scores=False):
+def render_generator_retrieval_gains_table(summary, *, available_scores=False, appendix=False):
     """Render two single-column panels with equal-generator average tests.
 
     Accept the saved baseline-significance CSV schema. An omitted outcome or
     incomplete eligible-score coverage is displayed as --, never as zero.
     Round displayed gains only; significance uses the unrounded adjusted p-value.
     """
-    if available_scores:
-        return _render_average_gains(summary)
+    if available_scores and not appendix:
+        return _render_average_gains(summary.loc[summary.model.eq('model_average')])
     required = {"model", "metric", "variant", "baseline_variant", "mean_difference",
                 "coverage_complete", "p_value_holm", "family_size", "n_generators_averaged"}
     if required - set(summary):
         raise ValueError(f"Missing gain columns: {sorted(required - set(summary))}")
     data = summary.copy()
+    if available_scores:
+        models = [model for model in _models(data) if model != 'model_average']
+        expected = {(model, variant, metric) for model in [*models, 'model_average']
+                    for variant in list(VARIANT_LABELS)[1:] for metric in METRICS}
+        if (len(models) != 4 or set(zip(data.model, data.variant, data.metric)) != expected
+                or data.duplicated(['model', 'variant', 'metric']).any()
+                or not data.family_size.eq(6).all()):
+            raise ValueError('Retain all six tests per generator/average before display filtering')
+        data = data.loc[data.variant.isin(('patient_retrieval', 'guidelines'))].copy()
     keys = ["model", "metric", "variant"]
     if data.empty or data[keys].isna().any().any() or data.duplicated(keys).any():
         raise ValueError("Gain identities must be populated and unique.")
@@ -243,12 +278,12 @@ def render_generator_retrieval_gains_table(summary, *, available_scores=False):
     data["coverage_complete"] = data.coverage_complete.map(_truth)
     numeric = ["mean_difference", "p_value_holm", "family_size", "n_generators_averaged"]
     data[numeric] = data[numeric].apply(pd.to_numeric, errors="raise")
-    valid = data.loc[data.coverage_complete, "mean_difference"]
+    valid = data.loc[data.mean_difference.notna() if available_scores else data.coverage_complete, "mean_difference"]
     if not np.isfinite(valid).all() or not valid.between(-1, 1).all():
         raise ValueError("Complete gains must be finite differences in [-1, 1].")
     if not data.p_value_holm.dropna().between(0, 1).all():
         raise ValueError("Adjusted gain p-values must lie in [0, 1].")
-    family_size = 2 * len(models)
+    family_size = 6 if available_scores else 2 * len(models)
     if not data.family_size.eq(family_size).all():
         raise ValueError("Holm family must include both sources, all generators, and their average.")
     counts = np.where(data.model.eq("model_average"), len(models) - 1, 1)
@@ -281,7 +316,7 @@ def render_generator_retrieval_gains_table(summary, *, available_scores=False):
             cells = [_tex(name)]
             for metric in METRICS:
                 rows = data.loc[data.model.eq(model) & data.variant.eq(variant) & data.metric.eq(metric)]
-                if rows.empty or not rows.iloc[0].coverage_complete:
+                if rows.empty or (pd.isna(rows.iloc[0].mean_difference) if available_scores else not rows.iloc[0].coverage_complete):
                     cells.append("--")
                     continue
                 row = rows.iloc[0]
@@ -293,12 +328,19 @@ def render_generator_retrieval_gains_table(summary, *, available_scores=False):
             lines.append(" & ".join(cells) + r" \\")
         lines += [r"\bottomrule", r"\end{tabular*}"]
     caption = 'Mean changes in diagnosis and treatment-plan scores relative to "No retrieval." $^{*}p<0.05$, $^{**}p<0.01$: significant improvement in one-sided paired tests.'
+    if appendix:
+        caption += (' ' + PRIMARY_NOTE + r'Only fixed single-source retrieval is displayed. Gains use matched '
+                    r'records and CR1 patient-clustered Student-$t$ tests. Individual-generator stars use six '
+                    r'baseline comparisons within that generator/outcome; average-row stars use a separate '
+                    r'six-comparison family per outcome. Holm correction precedes display filtering. '
+                    r'Averages require all four generators in both arms and weight them equally within each record.')
     lines += [r"\captionsetup{justification=raggedright,singlelinecheck=false}",
               rf"\caption{{{caption}}}", r"\label{tab:retrieval-gains}", r"\end{table}"]
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    return _appendix_layout(text) if appendix else text
 
 
-def render_history_gains_over_others_table(scores, *, available_scores=False):
+def render_history_gains_over_others_table(scores, *, available_scores=False, appendix=False):
     """Render the saved direct group-gain contrasts in two one-column panels.
 
     Read history_contrast_* columns from group_retrieval_gains.csv. Each effect
@@ -378,14 +420,18 @@ def render_history_gains_over_others_table(scores, *, available_scores=False):
                "including a smaller decline. $^{*}p<0.05$, $^{**}p<0.01$: one-sided "
                "patient-clustered tests, Holm-adjusted across both comparisons and all "
                "generators per score type. Dashes indicate unavailable comparisons.")
+    if appendix:
+        caption += (' ' + PRIMARY_NOTE + r'Each group gain uses matched records. Direct two-group CR1 '
+                    r'Student-$t$ contrasts cluster jointly by patient, including patients contributing '
+                    r'to both groups. The Holm family contains all eight contrasts per outcome.')
     lines += [r"\captionsetup{justification=raggedright,singlelinecheck=false}",
               rf"\caption{{{caption}}}", r"\label{tab:history-gains-over-others}", r"\end{table}"]
     return "\n".join(lines) + "\n"
 
 
-def render_group_retrieval_gains_table(scores, *, available_scores=False):
+def render_group_retrieval_gains_table(scores, *, available_scores=False, appendix=False):
     """Render group raw baseline scores and starred retrieval-minus-baseline deltas."""
-    if available_scores:
+    if available_scores and not appendix:
         return _render_available_groups(scores)
     variants = ("patient_retrieval", "guidelines", "patient_retrieval_guidelines")
     required = {"model", "metric", "group", "variant", "mean_baseline", "mean_retrieval",
@@ -393,6 +439,19 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False):
     if required - set(scores):
         raise ValueError(f"Missing group score columns: {sorted(required - set(scores))}")
     data = scores.copy()
+    if available_scores:
+        expected = {(model, metric, group, variant) for model in MODEL_LABELS
+                    for metric in METRICS for group in GROUPS for variant in list(VARIANT_LABELS)[1:]}
+        if (set(zip(data.model, data.metric, data.group, data.variant)) != expected
+                or data.duplicated(['model', 'metric', 'group', 'variant']).any()
+                or not data.family_size.eq(18).all()):
+            raise ValueError('Retain the eighteen-test group family before display filtering')
+        counts = data[['n_eligible', 'n_baseline', 'n_retrieval', 'n_pairs']]
+        if (not counts.ge(0).all().all() or not counts.mod(1).eq(0).all().all()
+                or counts[['n_baseline', 'n_retrieval']].gt(counts.n_eligible, axis=0).any().any()
+                or counts.n_pairs.gt(counts[['n_baseline', 'n_retrieval']].min(axis=1)).any()):
+            raise ValueError('Invalid scored or paired group counts')
+        data = data.loc[data.variant.isin(variants)].copy()
     if data.empty or data.duplicated(["model", "metric", "group", "variant"]).any():
         raise ValueError("group identities must be present and unique.")
     if (not set(data["metric"]).issubset(METRICS) or not set(data["group"]).issubset(GROUPS)
@@ -404,10 +463,12 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False):
     for column in ("mean_baseline", "mean_retrieval", "p_value_holm"):
         if not data[column].dropna().between(0, 1).all():
             raise ValueError("group raw means and p-values must lie in [0, 1].")
-    complete = data.loc[data["coverage_complete"]]
+    complete = data.loc[data.mean_difference.notna() if available_scores else data["coverage_complete"]]
     if not np.isfinite(complete[["mean_baseline", "mean_retrieval", "mean_difference"]]).all().all():
         raise ValueError("Complete group comparisons require finite means and deltas.")
-    if not np.allclose(complete["mean_retrieval"] - complete["mean_baseline"],
+    retrieval_mean = 'paired_mean_retrieval' if available_scores else 'mean_retrieval'
+    baseline_mean = 'paired_mean_baseline' if available_scores else 'mean_baseline'
+    if not np.allclose(complete[retrieval_mean] - complete[baseline_mean],
                        complete["mean_difference"], rtol=0, atol=1e-12):
         raise ValueError("group deltas must equal retrieval minus baseline means.")
     retrieval_headers = (r"{\footnotesize\shortstack[l]{Sim. patient\\retrieval}} & "
@@ -440,7 +501,7 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False):
                 best = max((value for value in means if pd.notna(value)), default=np.nan)
                 for index, raw_mean in enumerate(means):
                     row = selected.iloc[index - 1] if index else None
-                    value = (row["mean_difference"] if row["coverage_complete"] else np.nan) if index else raw_mean
+                    value = (row["mean_difference"] if available_scores or row["coverage_complete"] else np.nan) if index else raw_mean
                     if pd.isna(value):
                         cells.append(r"{\footnotesize --}")
                         continue
@@ -450,11 +511,15 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False):
                         mean = rf"\mathbf{{{mean}}}"
                     stars = ""
                     if index:
-                        if row["coverage_complete"] and row["mean_difference"] > 0:
+                        if (available_scores or row["coverage_complete"]) and row["mean_difference"] > 0:
                             pvalue = row["p_value_holm"]
                             stars = "**" if pvalue < 0.01 else "*" if pvalue < 0.05 else ""
                     suffix = "^{" + stars + "}" if stars else ""
-                    cells.append(r"{\footnotesize " + f"${mean}{suffix}$" + "}")
+                    cell = r"{\footnotesize " + f"${mean}{suffix}$" + "}"
+                    if appendix:
+                        count = int(row.n_pairs) if index else int(selected.iloc[0].n_baseline)
+                        cell = r'\shortstack[l]{' + cell + r'\\{\scriptsize $n=' + str(count) + '$}}'
+                    cells.append(cell)
             lines.append(" & ".join(cells) + r" \\")
     lines += [
         r"\bottomrule", r"\end{tabular*}",
@@ -462,4 +527,18 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False):
         '\\caption{Diagnosis and treatment-plan results by condition group. $^{*}p<0.05$, $^{**}p<0.01$: significant improvement over "No retrieval" in one-sided paired tests. Bold marks the best configuration within each group; raw scores range from 0 to 1.}',
         r"\label{tab:group-retrieval-gains}", r"\end{table*}",
     ]
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    if appendix:
+        start, end = text.index(r'\caption{'), text.index(r'\label{')
+        caption = (r'Diagnosis and treatment-plan results by condition group for fixed retrieval. '
+                   + PRIMARY_NOTE + r'Baseline cells show available-case scores and scored counts; '
+                   r'retrieval cells show matched-record gains and pair counts. Because cohorts can differ, '
+                   r'adding a gain to the displayed baseline need not equal the raw retrieval mean. '
+                   r'Bold identifies the largest unrounded available-case arm mean among the four fixed '
+                   r'configurations in each generator/group/outcome. $^{*}p<0.05$, $^{**}p<0.01$: '
+                   r'one-sided CR1 patient-clustered Student-$t$ improvement tests. Holm adjustment retains '
+                   r'all eighteen comparisons (six retrieval variants by three groups) within each '
+                   r'generator/outcome before selecting the fixed variants shown here.')
+        text = text[:start] + r'\caption{' + caption + '}\n' + text[end:]
+        return _appendix_layout(text)
+    return text

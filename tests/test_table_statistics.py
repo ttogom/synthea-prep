@@ -34,6 +34,34 @@ def fixture():
     return pd.DataFrame(rows)
 
 
+class CombinedGeneratorGainTests(unittest.TestCase):
+    def test_individual_families_match_main_and_average_family_is_unchanged(self):
+        base = fixture()
+        models = ['gpt_4o_mini', 'ollama_gemma3_4b', 'ollama_llama3_2_3b', 'ollama_ministral_3_3b']
+        frames = []
+        for index, model in enumerate(models):
+            block = base.assign(model=model, diagnosis=base.diagnosis * (1 - .1 * index))
+            extra = block.loc[block.variant.eq('patient_retrieval')]
+            for variant in list(stats.VARIANT_LABELS)[4:]:
+                block = pd.concat([block, extra.assign(variant=variant)], ignore_index=True)
+            frames.append(block)
+        data = pd.concat(frames, ignore_index=True)
+        # A missing generator removes the record from the average, not other models.
+        data.loc[data.model.eq(models[1]) & data.id.eq('0') & data.variant.eq('guidelines'), 'plan'] = np.nan
+        summary = stats.summarize_combined_retrieval_gains(data)
+        average = stats.summarize_generator_retrieval_gains(data, available_scores=True, average_only=True)
+        pd.testing.assert_frame_equal(summary.loc[summary.model.eq('model_average')].reset_index(drop=True), average)
+        self.assertEqual(len(summary), 5 * 6 * 2)
+        self.assertTrue(summary.family_size.eq(6).all())
+        main = stats.summarize_main_results(data, bootstrap_samples=16, available_scores=True)
+        individual = summary.loc[~summary.model.eq('model_average')]
+        paired = individual.merge(main, on=['model', 'variant', 'metric'], suffixes=('_gain', '_main'))
+        for column in ['p_value', 'p_value_holm', 'p_value_two_sided', 'p_value_two_sided_holm', 'n_pairs']:
+            np.testing.assert_allclose(paired[column + '_gain'], paired[column + '_main'], equal_nan=True, atol=1e-12)
+        selected = summary.loc[summary.model.eq('model_average') & summary.variant.eq('guidelines') & summary.metric.eq('plan')].iloc[0]
+        self.assertEqual(selected.n_pairs, 23)
+
+
 class ExploratoryTwoSidedTests(unittest.TestCase):
     def test_main_checks_match_scipy_for_both_directions_and_outcomes(self):
         frame = fixture()

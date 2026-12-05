@@ -1,0 +1,349 @@
+{
+  "sources": {
+    "labels": "experiments/input/test_labels.jsonl",
+    "patients": "experiments/input/test_so.jsonl",
+    "models": [
+      "gpt_4o_mini",
+      "ollama_gemma3_4b",
+      "ollama_llama3_2_3b",
+      "ollama_ministral_3_3b"
+    ],
+    "protocol_version": 2,
+    "rank": 1,
+    "runs": [
+      {
+        "path": "experiments/output/2026-11-12_022701PST__test_so__main",
+        "variants": [
+          "llm_only",
+          "patient_retrieval",
+          "guidelines",
+          "patient_retrieval_guidelines"
+        ]
+      },
+      {
+        "path": "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb",
+        "variants": [
+          "agentic_patient_retrieval",
+          "agentic_guidelines",
+          "agentic_both"
+        ]
+      }
+    ]
+  },
+  "rank": 1,
+  "rows": 66584,
+  "condition_examples": 2378,
+  "validation": "Original input/run hashes, checkpoint re-export, exact prompt hashes and parsed responses; no judging rerun",
+  "runs": [
+    {
+      "path": "experiments/output/2026-11-12_022701PST__test_so__main",
+      "variants": [
+        "llm_only",
+        "patient_retrieval",
+        "guidelines",
+        "patient_retrieval_guidelines"
+      ],
+      "records": 2378,
+      "cohort_sha256": "9db1d7f0dff8c484534833b4f16520349ea4b15fe65502ef363915df1b78f8c4",
+      "judgments": {
+        "llm_only": {
+          "run_id": "881a91ed037c4569bcce0a55f3b754e2",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        },
+        "patient_retrieval": {
+          "run_id": "25975c93b1c24a5a9ff7a822aaca03fe",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        },
+        "guidelines": {
+          "run_id": "aa7090ea70ed434c863dca86fa03bb83",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        },
+        "patient_retrieval_guidelines": {
+          "run_id": "64c11404ce064cfcb8fd0bb140126a03",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        }
+      }
+    },
+    {
+      "path": "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb",
+      "variants": [
+        "agentic_patient_retrieval",
+        "agentic_guidelines",
+        "agentic_both"
+      ],
+      "records": 2378,
+      "cohort_sha256": "9db1d7f0dff8c484534833b4f16520349ea4b15fe65502ef363915df1b78f8c4",
+      "judgments": {
+        "agentic_patient_retrieval": {
+          "run_id": "5f4ff9114833464094a7e2e959cb6caa",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        },
+        "agentic_guidelines": {
+          "run_id": "cc0e1e904cb0427aa3a716dc26fa7068",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        },
+        "agentic_both": {
+          "run_id": "371149cbc69a4544ab1234c75f6ec722",
+          "rank": 1,
+          "validated_observations": 9512,
+          "judge": {
+            "backend": "vllm",
+            "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+            "revision_requested": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "revision_resolved": "cdbee75f17c01a7cc42f958dc650907174af0554",
+            "dtype": "float16",
+            "max_model_len": 4096,
+            "guided_decoding": true,
+            "chat_template_kwargs": {},
+            "engine_args": {}
+          },
+          "protocol": {
+            "name": "plan_judge_single_call",
+            "version": 2,
+            "judged_rank": 1,
+            "prompt_template_sha256": "b03d3696f2c0b3c8ba6db09cfcfb24d0283ef8facff58599e6e7a6c1ff58f039",
+            "match_credits": {
+              "full": 1.0,
+              "partial": 0.5,
+              "none": 0.0
+            },
+            "harmful_penalty": 0.5,
+            "decoding": {
+              "temperature": 0.0,
+              "max_new_tokens": 384
+            },
+            "primary_score": "coverage = mean reference credit (full 1, partial 0.5, none 0)",
+            "secondary_score": "penalized = max(0, (sum of credits - 0.5 x harmful_count) / reference count)",
+            "harmful_count": "reported separately; never subtracted from coverage"
+          }
+        }
+      }
+    }
+  ],
+  "inputs_sha256": {
+    "experiments/input/test_labels.jsonl": "f420503ea183f19655c12ae9cdecc88e3c2f188f293429b00eca775bf29df3b0",
+    "experiments/input/test_so.jsonl": "a281b3fcabffd3f18a3b24cbe4d5c07408b01acdd0799ec9b9ea3569261c9bca",
+    "experiments/output/2026-11-12_022701PST__test_so__main/run.json": "d4b3211b7e123e6340e6f3ad791ab982f6c076ba073f7c74be090b05131dfae0",
+    "experiments/output/2026-11-12_022701PST__test_so__main/results.jsonl": "805d2974b96941ffbbc463fa7493f09120d2ebd08a4d8dfefb6de8228c7c9ebb",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/llm_only/manifest.json": "eda611c35a1e32e6791f3a6730a11f937b6de67fd35b726d5ffcc79af9d77218",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/llm_only/judgments.csv": "e2dfe382889da6a86a8a6bfdf8c5a32ce758dbde58ffb76444875e21438f33e4",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/llm_only/judgments.jsonl": "18f7521d08767823ac7105e14b377df2fdcc944af4198e859f0b2ac2a1081be6",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/patient_retrieval/manifest.json": "ece8bb3543fa512dbee2ba0075bfdc17f58f70420d7f416fd811fd22d7687e31",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/patient_retrieval/judgments.csv": "6709138054019553be38fca6079f21b46a79e5d94939e159905e85bc01bf5af3",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/patient_retrieval/judgments.jsonl": "e480634a1e992bb503ee7d426ce0d378796aff6048e015ccbded0cfffb0022aa",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/guidelines/manifest.json": "3ce2222aad8c525d55cf3eae6eb1f7c8c97910334e432869b1d9c75bfc5b169e",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/guidelines/judgments.csv": "a95525b6c4ade138e47f717b3621731c7ad949c3df177cd385d05eb3a52acc41",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/guidelines/judgments.jsonl": "315ee4dc6bd8c3813a154417aeac8da1e50893a3fdc7bf97dab591acda89f5a4",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/patient_retrieval_guidelines/manifest.json": "c61d86f05155faae6886a68746a70d2093c7c174c6e4e3157b6d529713bd6866",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/patient_retrieval_guidelines/judgments.csv": "632d6f4bcbb60819fd82f97356ba5e529058350781af48e349b584cb457e21ab",
+    "experiments/output/2026-11-12_022701PST__test_so__main/plan_judging_v2/patient_retrieval_guidelines/judgments.jsonl": "1be607677354473d96c80250b416392dca0bdb7701d781ac2e845fbe27cd8626",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/run.json": "4ecc34bf2aa2250bb32169572fec19982855993e182756f32d8a7e5fafc3a457",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/results.jsonl": "ced879e17502caabc8fe3b9f3f95f9260fa339d5d20c5ac4fc81ff9cb8861c1d",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_patient_retrieval/manifest.json": "ad984e275a02f16a885c1611d234db3e951c6fa6fe9766d17657ba95f2e7048f",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_patient_retrieval/judgments.csv": "f28bc0d6ef09fd8228fffef68bbf8646a7ba85dcc437baba876b77aa94a73172",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_patient_retrieval/judgments.jsonl": "33854d3ff23225c4eb2f2ac0d4b5046707ccb6f06df914746e2aabb375552b03",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_guidelines/manifest.json": "6563f50ed36c9ac36f70803c042745118e9887a296fd20b53bad38a86318a33a",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_guidelines/judgments.csv": "e5a0250b36aae6dbb0179c6d793ff2126017e18bef87b9d3d49bfddfcea9eb5c",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_guidelines/judgments.jsonl": "7013104b60fc3058bf0ccbbef2e3c415068a194ca5130d8e2f4d6c37181eeccf",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_both/manifest.json": "8202e51c17bf3c4ea2ac4cff0a4de6db27254653a66b6d8e98666f5e34d0cadf",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_both/judgments.csv": "b124330285537ce13a3bad5939c50e8db15e6e59b7fee06ec7cef048dac2d9b3",
+    "experiments/output/2026-11-20_013614PST__test_so__main__013bbd98acfb/plan_judging_v2/agentic_both/judgments.jsonl": "87c78301faddffb66151303e25cf67816cdce5d92ef18900879930ed222f89bc"
+  },
+  "implementation_sha256": {
+    "scripts/analysis/build_analysis_dataset.py": "ecb9cb8a10639ab62443115bffad1f71840607b33f042d31acab6fe42b2f3c69",
+    "scripts/plan_judge_v2/inputs.py": "52e9c3abb29f205a615259682678246e2c0604de1281757151ecd2724a45c245",
+    "scripts/plan_judge_v2/protocol.py": "b5c0b40d08266a3d8864b8167549f4fdd92ddd0bf5aec4e4c59ea8e07861f0e3",
+    "scripts/plan_judge_v2/runner.py": "5dcd7ff123fb937a4ac2c068514771ea209ff0920071b7efafef68161f26df28",
+    "scripts/plan_judge_v2/store.py": "0e303093fa1198fc0ef84b423ce36aef424b9b03592ecaebe6bc48078a6e4769"
+  },
+  "outputs_sha256": {
+    "experiment_results.csv": "bffb8776b7c15ecdee40e8de6b8b80c726e05d5be065b54a309b8e8bc9d9b5c2",
+    "plan_judgments_v2.csv": "68622d85d69b99490d3888fed7036e0db93dfac22a292dc4868e07819e2b458e"
+  }
+}

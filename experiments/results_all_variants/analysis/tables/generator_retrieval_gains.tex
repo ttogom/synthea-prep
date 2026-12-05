@@ -1,18 +1,47 @@
-\begin{table*}[t]
+% Generated; do not edit numerical cells.
+% Statistics CSV SHA-256: 9fdc926184a7c9a47e793671c6315167622e7f034aa95cccaf07dd82495fa544
+% Statistics manifest SHA-256: f8261c7b92d50a9375d50be5dbbf21160cd282732b2577a285e64aa91e1848d3
+% Dataset manifest SHA-256: 24316c9ee28fed4fb1e2f67d05227db8f928820f3eeac32e15768cd530b1ff35
+% Generated from baseline-significance CSVs; regenerate rather than editing numerical cells.
+% Use table* instead of table to span both columns; panel widths follow \linewidth.
+\begin{table}[!htbp]
 \centering
 \small
-\begin{tabular}{lll}
+\setlength{\tabcolsep}{2pt}
+\textbf{Retrieval gains over No retrieval across generators}\par
+\vspace{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
 \toprule
-Configuration & Diagnosis $\Delta$ & Treatment $\Delta$ \\
+\multicolumn{3}{@{}l}{\textbf{(a) Similar-patient retrieval}} \\[2pt]
+ & \multicolumn{2}{c@{}}{$\Delta$ vs. No retrieval} \\
+\cmidrule(l){2-3}
+Generator & Diagnosis & Treatment plan \\
 \midrule
-Sim. patient retrieval & $-0.0118$ & $+0.0215^{**}$ \\
-Guideline retrieval & $+0.0698^{**}$ & $+0.1105^{**}$ \\
-Both & $+0.0572^{**}$ & $+0.0994^{**}$ \\
-Agentic sim. patient retrieval & $-0.0019$ & $+0.0180^{**}$ \\
-Agentic guideline retrieval & $+0.0560^{**}$ & $+0.0370^{**}$ \\
-Agentic both & $+0.0669^{**}$ & $+0.0647^{**}$ \\
+GPT-4o mini & $+0.05^{**}$ & $+0.08^{**}$ \\
+Gemma 3 4B & $-0.14$ & $-0.07$ \\
+Llama 3.2 3B & $+0.01^{*}$ & $+0.03^{**}$ \\
+Ministral 3 3B & $+0.03^{**}$ & $+0.03^{**}$ \\
+\addlinespace[3pt]
+Average across generators & $-0.01$ & $+0.02^{**}$ \\
 \bottomrule
-\end{tabular}
-\caption{Equal-generator average gains over No retrieval. Average within each record before paired patient-clustered testing; incomplete pairs are excluded. Stars use one-sided Holm-adjusted improvement tests.}
+\end{tabular*}
+\par\vspace{6pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{(b) Guideline retrieval}} \\[2pt]
+ & \multicolumn{2}{c@{}}{$\Delta$ vs. No retrieval} \\
+\cmidrule(l){2-3}
+Generator & Diagnosis & Treatment plan \\
+\midrule
+GPT-4o mini & $-0.01$ & $+0.11^{**}$ \\
+Gemma 3 4B & $+0.05^{**}$ & $+0.06^{**}$ \\
+Llama 3.2 3B & $+0.17^{**}$ & $+0.17^{**}$ \\
+Ministral 3 3B & $+0.07^{**}$ & $+0.09^{**}$ \\
+\addlinespace[3pt]
+Average across generators & $+0.07^{**}$ & $+0.11^{**}$ \\
+\bottomrule
+\end{tabular*}
+\captionsetup{justification=raggedright,singlelinecheck=false}
+\caption{Mean changes in diagnosis and treatment-plan scores relative to "No retrieval." $^{*}p<0.05$, $^{**}p<0.01$: significant improvement in one-sided paired tests. Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 reference-action coverage. Both range from 0 to 1. Missing scores are excluded, genuine zeros retained, and unavailable treatment references excluded. Treatment History includes hypertension only; COPD references are record artifacts. Only fixed single-source retrieval is displayed. Gains use matched records and CR1 patient-clustered Student-$t$ tests. Individual-generator stars use six baseline comparisons within that generator/outcome; average-row stars use a separate six-comparison family per outcome. Holm correction precedes display filtering. Averages require all four generators in both arms and weight them equally within each record.}
 \label{tab:retrieval-gains}
-\end{table*}
+\end{table}
