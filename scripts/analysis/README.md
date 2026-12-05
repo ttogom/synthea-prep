@@ -95,6 +95,11 @@ python scripts/analysis/render_tables.py --appendix --report-dir ../CSCI-566-Fin
 This explicitly copies all four complete table environments to the final report,
 byte-identical to the analysis artifacts. The main table shows seven variants;
 the retrieval-gains and condition-group layouts select fixed retrieval only.
+The layouts and captions match the midterm reference fixtures under
+`tests/fixtures/midterm_tables/`, with agentic rows added only to the main table.
+Retrieval-gains and History-contrast panels retain their original single-paper-
+column width; the group table retains its original single-line score/gain cells.
+Final scoring and inference definitions are collected in one appendix note.
 Individual gain rows retain six-comparison families within each generator/outcome,
 matching main-result tests. Average rows retain a separate six-comparison family
 per outcome. Group tests retain eighteen comparisons per generator/outcome, and

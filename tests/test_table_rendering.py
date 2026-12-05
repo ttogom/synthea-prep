@@ -1,6 +1,7 @@
 """Validate report-table layouts and score availability."""
 
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -12,6 +13,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.analysis import table_rendering as rendering
 from scripts.analysis.table_statistics import VARIANT_LABELS
+
+
+def midterm_structure(text):
+    """Compare the supplied layout, ignoring only numerical/configuration rows."""
+    body = text.split(r'\small', 1)[1].split(r'\captionsetup', 1)[0]
+    rows = []
+    for line in body.splitlines():
+        cells = [cell.strip() for cell in line.split(' & ')]
+        if ((len(cells) == 6 and cells[1] in VARIANT_LABELS.values())
+                or (len(cells) == 10 and cells[1] in ['History', 'Acute', 'Control'])
+                or (len(cells) == 3 and cells[0] in [*rendering.MODEL_LABELS.values(), 'Average across generators'])):
+            continue
+        rows.append(line)
+    return '\n'.join(rows)
 
 
 class RetrievalGainRenderingTests(unittest.TestCase):
@@ -353,26 +368,50 @@ class AvailableScoreRenderingTests(unittest.TestCase):
         self.assertEqual(text.count('Average across generators &'), 2)
         self.assertEqual(text.count(r'$+0.08^{*}$'), 20)
         self.assertNotIn('Agentic', text)
-        self.assertIn('separate six-comparison', text)
         self.assertIn(r'\begin{table}[!htbp]', text)
+        self.assertIn(r'\begin{minipage}{\dimexpr(\textwidth-\columnsep)/2\relax}', text)
         with self.assertRaises(ValueError):
             rendering.render_generator_retrieval_gains_table(gains.iloc[1:], available_scores=True, appendix=True)
 
-    def test_final_appendix_group_counts_paired_gains_bolding_and_full_family(self):
+    def test_final_appendix_group_preserves_single_line_cells_and_full_family(self):
         groups = self.groups.assign(family_size=18, n_eligible=24, n_baseline=21, n_retrieval=20, n_pairs=19)
         # The winning raw arm can have a very small paired gain on a different cohort.
         target = groups.variant.eq('patient_retrieval')
         groups.loc[target, ['mean_retrieval', 'mean_difference', 'paired_mean_retrieval']] = [.6, .0049, .4149]
         text = rendering.render_group_retrieval_gains_table(groups, available_scores=True, appendix=True)
         self.assertEqual(text.count(r'\begin{table}'), 1)
-        self.assertEqual(text.count('$n=21$'), 24)
-        self.assertEqual(text.count('$n=19$'), 72)
+        self.assertNotIn('$n=', text)
         self.assertEqual(text.count(r'\mathbf{+0.00}^{*}'), 24)
         self.assertNotIn('Agentic', text)
-        self.assertIn('all eighteen comparisons', text)
         for bad in (groups.iloc[1:], groups.assign(family_size=9), groups.assign(n_pairs=22)):
             with self.assertRaises(ValueError):
                 rendering.render_group_retrieval_gains_table(bad, available_scores=True, appendix=True)
+
+    def test_final_layouts_and_captions_match_exact_midterm_references(self):
+        individuals = pd.concat([self.averages.assign(model=model, n_generators_averaged=1)
+                                 for model in rendering.MODEL_LABELS], ignore_index=True)
+        gains = pd.concat([self.averages, individuals], ignore_index=True)
+        groups = self.groups.assign(family_size=18, n_eligible=24, n_baseline=21, n_retrieval=20, n_pairs=19)
+        history = groups.copy()
+        for field, value in {'reference_group': 'history', 'family_size': 8, 'estimate': .03,
+                             'p_value_holm': .02, 'test_status': 'tested', 'coverage_complete': False}.items():
+            history['history_contrast_' + field] = value
+        history.loc[~(history.variant.eq('patient_retrieval') & history.group.isin(['acute','control'])),
+                    'history_contrast_reference_group'] = None
+        for name, renderer, frame in [
+            ('main_results', rendering.render_main_results_table, self.main),
+            ('generator_retrieval_gains', rendering.render_generator_retrieval_gains_table, gains),
+            ('history_gains_over_others', rendering.render_history_gains_over_others_table, history),
+            ('group_retrieval_gains', rendering.render_group_retrieval_gains_table, groups),
+        ]:
+            with self.subTest(table=name):
+                reference = (ROOT / 'tests/fixtures/midterm_tables' / f'{name}.tex').read_text()
+                text = renderer(frame, available_scores=True, appendix=True)
+                self.assertEqual(midterm_structure(text), midterm_structure(reference))
+                self.assertEqual(re.search(r'\\caption\{(.*)\}\s*\\label', text, re.S).group(1),
+                                 re.search(r'\\caption\{(.*)\}\s*\\label', reference, re.S).group(1))
+                narrow = name in ['generator_retrieval_gains','history_gains_over_others']
+                self.assertEqual(r'\begin{minipage}' in text, narrow)
 
 
 if __name__ == '__main__':

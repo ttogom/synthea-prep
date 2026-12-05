@@ -6,6 +6,8 @@
 % Use table* instead of table to span both columns; panel widths follow \linewidth.
 \begin{table}[!htbp]
 \centering
+\begin{minipage}{\dimexpr(\textwidth-\columnsep)/2\relax}
+\centering
 \small
 \setlength{\tabcolsep}{2pt}
 \textbf{Retrieval gains over No retrieval across generators}\par
@@ -42,6 +44,7 @@ Average across generators & $+0.07^{**}$ & $+0.11^{**}$ \\
 \bottomrule
 \end{tabular*}
 \captionsetup{justification=raggedright,singlelinecheck=false}
-\caption{Mean changes in diagnosis and treatment-plan scores relative to "No retrieval." $^{*}p<0.05$, $^{**}p<0.01$: significant improvement in one-sided paired tests. Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 reference-action coverage. Both range from 0 to 1. Missing scores are excluded, genuine zeros retained, and unavailable treatment references excluded. Treatment History includes hypertension only; COPD references are record artifacts. Only fixed single-source retrieval is displayed. Gains use matched records and CR1 patient-clustered Student-$t$ tests. Individual-generator stars use six baseline comparisons within that generator/outcome; average-row stars use a separate six-comparison family per outcome. Holm correction precedes display filtering. Averages require all four generators in both arms and weight them equally within each record.}
+\caption{Mean changes in diagnosis and treatment-plan scores relative to "No retrieval." $^{*}p<0.05$, $^{**}p<0.01$: significant improvement in one-sided paired tests.}
 \label{tab:retrieval-gains}
+\end{minipage}
 \end{table}

@@ -33,8 +33,11 @@ python scripts/analysis/render_tables.py --appendix --report-dir ../CSCI-566-Fin
 The analysis TeX and report copies are byte-identical. The main table includes
 all seven configurations; the other three tables display fixed retrieval only.
 Their statistics retain the full declared correction families before display
-filtering. The one-column group table includes scored baseline counts and
-matched-pair counts beneath the scores/gains. No Results prose is generated.
+filtering. Table headers, panels, single-line cells and captions match the midterm
+references; only the main table adds agentic rows. The two narrow tables retain
+the midterm's paper-column width inside the one-column appendix. Sample counts
+remain in the statistics CSVs. Shared statistical notes in the appendix explain
+the final scoring and inference policies. No Results prose is generated.
 
 The dataset manifest fingerprints the original JSONLs, run metadata, patient and
 label inputs, all seven judge manifests/checkpoints/CSVs, implementation files,

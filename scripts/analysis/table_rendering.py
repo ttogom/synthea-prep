@@ -22,18 +22,21 @@ METRICS = ("diagnosis", "plan")
 GROUPS = ("history", "acute", "control")
 
 
-PRIMARY_NOTE = (r'Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 '
-                r'reference-action coverage. Both range from 0 to 1. Missing scores are '
-                r'excluded, genuine zeros retained, and unavailable treatment references excluded. '
-                r'Treatment History includes hypertension only; COPD references are record artifacts. ')
-
-
-def _appendix_layout(text):
-    """Keep the midterm layouts at full one-column appendix width."""
-    return (text.replace(r'\begin{table*}[!b]', r'\begin{table}[!htbp]')
+def _appendix_layout(text, *, narrow=False):
+    """Preserve original full-width or single-paper-column table dimensions."""
+    text = (text.replace(r'\begin{table*}[!b]', r'\begin{table}[!htbp]')
             .replace(r'\begin{table*}[!htbp]', r'\begin{table}[!htbp]')
             .replace(r'\begin{table}[t]', r'\begin{table}[!htbp]')
+            .replace(r'\begin{table}[!hbp]', r'\begin{table}[!htbp]')
             .replace(r'\end{table*}', r'\end{table}'))
+    if narrow:
+        # The paper has two columns; \linewidth expands after \onecolumn.
+        # Restore its original column width without scaling the font or cells.
+        text = text.replace(r'\centering', r'\centering' + '\n'
+                            + r'\begin{minipage}{\dimexpr(\textwidth-\columnsep)/2\relax}'
+                            + '\n' + r'\centering', 1)
+        text = text.replace(r'\end{table}', r'\end{minipage}' + '\n' + r'\end{table}')
+    return text
 
 
 ESCAPES = {
@@ -221,15 +224,6 @@ def render_main_results_table(scores, *, available_scores=False, appendix=False)
     ]
     text = "\n".join(lines) + "\n"
     if appendix:
-        start, end = text.index(r'\caption{'), text.index(r'\label{')
-        caption = (r'Mean diagnosis and treatment-plan scores by generator and retrieval configuration. '
-                   + PRIMARY_NOTE + r'Pointwise 95\% confidence intervals use patient-cluster '
-                   r'percentile bootstrap resampling. Bold marks the largest unrounded '
-                   r'available-case mean per generator/outcome. $^{*}p<0.05$, $^{**}p<0.01$: '
-                   r'one-sided matched-record CR1 patient-clustered Student-$t$ tests against No retrieval, '
-                   r'Holm-adjusted across all six retrieval configurations within each generator/outcome. '
-                   r'Intervals and means use available scores; tests use matched pairs.')
-        text = text[:start] + r'\caption{' + caption + '}\n' + text[end:]
         return _appendix_layout(text)
     return text
 
@@ -328,16 +322,10 @@ def render_generator_retrieval_gains_table(summary, *, available_scores=False, a
             lines.append(" & ".join(cells) + r" \\")
         lines += [r"\bottomrule", r"\end{tabular*}"]
     caption = 'Mean changes in diagnosis and treatment-plan scores relative to "No retrieval." $^{*}p<0.05$, $^{**}p<0.01$: significant improvement in one-sided paired tests.'
-    if appendix:
-        caption += (' ' + PRIMARY_NOTE + r'Only fixed single-source retrieval is displayed. Gains use matched '
-                    r'records and CR1 patient-clustered Student-$t$ tests. Individual-generator stars use six '
-                    r'baseline comparisons within that generator/outcome; average-row stars use a separate '
-                    r'six-comparison family per outcome. Holm correction precedes display filtering. '
-                    r'Averages require all four generators in both arms and weight them equally within each record.')
     lines += [r"\captionsetup{justification=raggedright,singlelinecheck=false}",
               rf"\caption{{{caption}}}", r"\label{tab:retrieval-gains}", r"\end{table}"]
     text = "\n".join(lines) + "\n"
-    return _appendix_layout(text) if appendix else text
+    return _appendix_layout(text, narrow=True) if appendix else text
 
 
 def render_history_gains_over_others_table(scores, *, available_scores=False, appendix=False):
@@ -421,12 +409,13 @@ def render_history_gains_over_others_table(scores, *, available_scores=False, ap
                "patient-clustered tests, Holm-adjusted across both comparisons and all "
                "generators per score type. Dashes indicate unavailable comparisons.")
     if appendix:
-        caption += (' ' + PRIMARY_NOTE + r'Each group gain uses matched records. Direct two-group CR1 '
-                    r'Student-$t$ contrasts cluster jointly by patient, including patients contributing '
-                    r'to both groups. The Holm family contains all eight contrasts per outcome.')
+        caption = ('Differences in gains from similar-patient retrieval over No retrieval: '
+                   'History minus Acute (a) or Control (b). Positive values favor History. '
+                   '$^{*}p<0.05$, $^{**}p<0.01$: one-sided patient-clustered tests.')
     lines += [r"\captionsetup{justification=raggedright,singlelinecheck=false}",
               rf"\caption{{{caption}}}", r"\label{tab:history-gains-over-others}", r"\end{table}"]
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    return _appendix_layout(text, narrow=True) if appendix else text
 
 
 def render_group_retrieval_gains_table(scores, *, available_scores=False, appendix=False):
@@ -515,11 +504,7 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False, append
                             pvalue = row["p_value_holm"]
                             stars = "**" if pvalue < 0.01 else "*" if pvalue < 0.05 else ""
                     suffix = "^{" + stars + "}" if stars else ""
-                    cell = r"{\footnotesize " + f"${mean}{suffix}$" + "}"
-                    if appendix:
-                        count = int(row.n_pairs) if index else int(selected.iloc[0].n_baseline)
-                        cell = r'\shortstack[l]{' + cell + r'\\{\scriptsize $n=' + str(count) + '$}}'
-                    cells.append(cell)
+                    cells.append(r"{\footnotesize " + f"${mean}{suffix}$" + "}")
             lines.append(" & ".join(cells) + r" \\")
     lines += [
         r"\bottomrule", r"\end{tabular*}",
@@ -529,16 +514,5 @@ def render_group_retrieval_gains_table(scores, *, available_scores=False, append
     ]
     text = "\n".join(lines) + "\n"
     if appendix:
-        start, end = text.index(r'\caption{'), text.index(r'\label{')
-        caption = (r'Diagnosis and treatment-plan results by condition group for fixed retrieval. '
-                   + PRIMARY_NOTE + r'Baseline cells show available-case scores and scored counts; '
-                   r'retrieval cells show matched-record gains and pair counts. Because cohorts can differ, '
-                   r'adding a gain to the displayed baseline need not equal the raw retrieval mean. '
-                   r'Bold identifies the largest unrounded available-case arm mean among the four fixed '
-                   r'configurations in each generator/group/outcome. $^{*}p<0.05$, $^{**}p<0.01$: '
-                   r'one-sided CR1 patient-clustered Student-$t$ improvement tests. Holm adjustment retains '
-                   r'all eighteen comparisons (six retrieval variants by three groups) within each '
-                   r'generator/outcome before selecting the fixed variants shown here.')
-        text = text[:start] + r'\caption{' + caption + '}\n' + text[end:]
         return _appendix_layout(text)
     return text

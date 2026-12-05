@@ -46,6 +46,6 @@ Ministral 3 3B & No retrieval & $0.5347$ & {\scriptsize $[0.52, 0.54]$} & $0.291
 \bottomrule
 \end{tabular*}
 \captionsetup{justification=raggedright,singlelinecheck=false}
-\caption{Mean diagnosis and treatment-plan scores by generator and retrieval configuration. Diagnosis is rank-1 BioLORD similarity; treatment is protocol-2 reference-action coverage. Both range from 0 to 1. Missing scores are excluded, genuine zeros retained, and unavailable treatment references excluded. Treatment History includes hypertension only; COPD references are record artifacts. Pointwise 95\% confidence intervals use patient-cluster percentile bootstrap resampling. Bold marks the largest unrounded available-case mean per generator/outcome. $^{*}p<0.05$, $^{**}p<0.01$: one-sided matched-record CR1 patient-clustered Student-$t$ tests against No retrieval, Holm-adjusted across all six retrieval configurations within each generator/outcome. Intervals and means use available scores; tests use matched pairs.}
+\caption{Mean diagnosis and treatment-plan scores by generator and retrieval configuration. Both scores range from 0 to 1; higher scores are better. $^{*}p<0.05$, $^{**}p<0.01$: significant improvement over "No retrieval" configuration within the same generator and outcome.}
 \label{tab:main-results}
 \end{table}
