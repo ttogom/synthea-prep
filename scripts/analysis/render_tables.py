@@ -3,6 +3,7 @@
 Run after summarize_experiment_results.py --csv-only. The combined workflow
 writes experiment artifacts unless --report-dir is explicitly supplied.
 Use --appendix for the midterm layouts adapted to a one-column final appendix.
+Add --paper-results to place the first three tables in the two-column paper.
 Use --table to select one. No statistical tests or judging are run.
 """
 
@@ -44,7 +45,27 @@ TABLE_INPUTS = {name: name for name in TABLES}
 TABLE_INPUTS['history_gains_over_others'] = 'group_retrieval_gains'
 
 
-def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=None, *, combined=False, appendix=False):
+PAPER_TABLES = {'main_results': '!t', 'generator_retrieval_gains': 't',
+                'history_gains_over_others': '!hbp'}
+
+
+def _paper_layout(snippet, name):
+    """Restore native midterm floats when these tables leave the appendix."""
+    if name == 'main_results':
+        # The added agentic rows make this much taller than the midterm table.
+        # Place it above subsequent column floats so table order stays intact.
+        return (snippet.replace(r'\begin{table}[!htbp]', r'\begin{table*}[!t]')
+                .replace(r'\end{table}', r'\end{table*}'))
+    narrow = (r'\centering' + '\n'
+              + r'\begin{minipage}{\dimexpr(\textwidth-\columnsep)/2\relax}'
+              + '\n' + r'\centering')
+    return (snippet.replace(narrow, r'\centering', 1)
+            .replace(r'\end{minipage}' + '\n', '')
+            .replace(r'\begin{table}[!htbp]', r'\begin{table}[' + PAPER_TABLES[name] + ']'))
+
+
+def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=None, *, combined=False,
+                    appendix=False, paper_results=False):
     """Save selected TeX files, optional report copies, and byte-level provenance.
 
     Validate every selected CSV before changing any table. A single-table refresh
@@ -55,6 +76,7 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
     names = list(TABLES) if table_names is None else ([table_names] if isinstance(table_names, str) else list(table_names))
     if not names or len(set(names)) != len(names) or set(names) - set(TABLES):
         raise ValueError('Select distinct table names from: ' + ', '.join(TABLES))
+    appendix = appendix or paper_results
     if appendix and not combined:
         raise ValueError('Final appendix tables require the combined protocol-2 analysis')
     statistics_path = analysis_dir / 'table_statistics_manifest.json'
@@ -74,6 +96,8 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
             scores = scores.rename(columns={new: old for old, new in ONE_SIDED_P_VALUE_COLUMNS.items()})
         snippet = (TABLES[name](scores, available_scores=True, appendix=appendix) if combined
                    else TABLES[name](scores))
+        if paper_results and name in PAPER_TABLES:
+            snippet = _paper_layout(snippet, name)
         if combined:
             snippet = ('% Generated; do not edit numerical cells.\n'
                        f'% Statistics CSV SHA-256: {hashlib.sha256(snapshot).hexdigest()}\n'
@@ -100,7 +124,8 @@ def generate_tables(analysis_dir=DEFAULT_ANALYSIS, table_names=None, report_dir=
             'table_path': str(destination), 'table_sha256': hashlib.sha256(snippet).hexdigest(),
             'implementation_sha256': implementations,
             'created_at_utc': datetime.now(timezone.utc).isoformat(),
-            'layout': 'final one-column appendix' if appendix else 'default',
+            'layout': ('two-column paper' if paper_results and name in PAPER_TABLES
+                       else 'final one-column appendix' if appendix else 'default'),
             'statistics_manifest_sha256': hashlib.sha256(statistics_bytes).hexdigest() if statistics_bytes else None,
         }
         outputs[name] = {'table': destination}
@@ -130,12 +155,13 @@ def main(argv=None):
     parser.add_argument('--report-dir', type=Path, help='Explicit report tables directory; historical exports default to midterm figures')
     parser.add_argument('--analysis-only', action='store_true', help='Write experiment TeX files without updating report copies.')
     parser.add_argument('--appendix', action='store_true', help='Preserve midterm layouts with final protocol-2 notes for a one-column appendix.')
+    parser.add_argument('--paper-results', action='store_true', help='Use paper floats for main, retrieval-gain and History tables; keep condition-group results in the appendix.')
     args = parser.parse_args(argv)
     combined = (args.analysis_dir.resolve() == DEFAULT_ANALYSIS.resolve()
                 or (args.analysis_dir / 'main_summary_stats.csv').exists())
     report_dir = None if args.analysis_only else (args.report_dir if combined else args.report_dir or DEFAULT_REPORT_DIR)
     outputs = generate_tables(args.analysis_dir, args.table, report_dir,
-                              combined=combined, appendix=args.appendix)
+                              combined=combined, appendix=args.appendix, paper_results=args.paper_results)
     for name, paths in outputs.items():
         print(f"Saved {name}: {paths['table']}")
         if 'report' in paths:

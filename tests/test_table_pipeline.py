@@ -408,6 +408,33 @@ class TablePipelineTests(unittest.TestCase):
                 exporter.generate_tables(self.analysis, combined=True)
             self.assertEqual(protected, {destination: destination.read_bytes() for destination in protected})
 
+    def test_final_paper_results_restore_native_floats_and_keep_group_in_appendix(self):
+        self.combined_pvalue_reference()
+        analysis.generate_table_statistics(self.csv, bootstrap_samples=16, seed=17, combined=True)
+        with redirect_stdout(StringIO()):
+            outputs = exporter.main(['--analysis-dir', str(self.analysis), '--paper-results',
+                                     '--report-dir', str(self.report)])
+        expected = {'main_results': r'\begin{table*}[!t]',
+                    'generator_retrieval_gains': r'\begin{table}[t]',
+                    'history_gains_over_others': r'\begin{table}[!hbp]',
+                    'group_retrieval_gains': r'\begin{table}[!htbp]'}
+        manifest = json.loads((self.analysis / 'table_exports_manifest.json').read_text())
+        for name, paths in outputs.items():
+            text = paths['table'].read_text()
+            self.assertIn(expected[name], text)
+            self.assertNotIn(r'\begin{minipage}', text)
+            self.assertEqual(paths['table'].read_bytes(), paths['report'].read_bytes())
+            self.assertEqual(manifest['tables'][name]['layout'],
+                             'final one-column appendix' if name == 'group_retrieval_gains' else 'two-column paper')
+            self.assertEqual(text.count(r'\caption{'), 1)
+        # Selected re-exports preserve the unselected group table and its provenance.
+        before = outputs['group_retrieval_gains']['table'].read_bytes()
+        entry = manifest['tables']['group_retrieval_gains']
+        exporter.generate_tables(self.analysis, ['main_results'], self.report,
+                                 combined=True, paper_results=True)
+        self.assertEqual(before, outputs['group_retrieval_gains']['table'].read_bytes())
+        self.assertEqual(entry, json.loads((self.analysis / 'table_exports_manifest.json').read_text())['tables']['group_retrieval_gains'])
+
     def test_default_renderer_never_falls_back_to_legacy_csv_or_updates_report(self):
         # Even when only a legacy filename exists, the default combined path must fail safely.
         self.analysis.mkdir()

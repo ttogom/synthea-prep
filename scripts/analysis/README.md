@@ -86,10 +86,10 @@ failure reasons. Details and correction families are in the dataset
 README. Dataset, statistics and export manifests record input/code/settings and
 output hashes. No midterm report copies are written by default.
 
-To regenerate the final report appendix using the midterm table layouts:
+To regenerate the final report tables using the midterm layouts:
 
 ```bash
-python scripts/analysis/render_tables.py --appendix --report-dir ../CSCI-566-Final-Report/tables
+python scripts/analysis/render_tables.py --appendix --paper-results --report-dir ../CSCI-566-Final-Report/tables
 ```
 
 This explicitly copies all four complete table environments to the final report,
@@ -100,6 +100,9 @@ The layouts and captions match the midterm reference fixtures under
 Retrieval-gains and History-contrast panels retain their original single-paper-
 column width; the group table retains its original single-line score/gain cells.
 Final scoring and inference definitions are collected in one appendix note.
+`--paper-results` places the main, retrieval-gain and History tables in native
+two-column-paper floats; the condition-group table retains its appendix layout.
+The report section files determine their input positions.
 Individual gain rows retain six-comparison families within each generator/outcome,
 matching main-result tests. Average rows retain a separate six-comparison family
 per outcome. Group tests retain eighteen comparisons per generator/outcome, and
