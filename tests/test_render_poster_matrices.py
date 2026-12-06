@@ -435,5 +435,171 @@ class CombinedMatrixGenerationTests(unittest.TestCase):
         self.assertEqual({path.suffix for path in self.destination.iterdir()}, {'.tex', '.pdf'})
 
 
+class ReportRenderingTests(unittest.TestCase):
+    def test_both_tables_preserve_all_model_metric_source_cells_and_provenance(self):
+        frame = statistics_fixture()
+        selected = (frame.model.eq('ollama_gemma3_4b') & frame.question.eq('adaptive')
+                    & frame.metric.eq('diagnosis') & frame.source.eq('both'))
+        frame.loc[selected, ['mean_difference', 'mean_comparison']] = [-.140229, .259771]
+        frame['source_csv'] = '/saved/experiment_results.csv'
+        frame['source_csv_sha256'] = 'a'*64
+        for question in ('information', 'adaptive'):
+            with self.subTest(question=question):
+                document = matrices.render_report_matrix(frame.sample(frac=1, random_state=3), question)
+                self.assertIn(r'\begin{table*}[!t]', document)
+                self.assertIn(r'\toprule', document)
+                self.assertIn(r'\bottomrule', document)
+                self.assertNotIn(r'\documentclass', document)
+                self.assertNotIn('tikz', document)
+                self.assertNotIn('matrixnegative', document)
+                self.assertIn('% source_csv=/saved/experiment_results.csv', document)
+                self.assertIn('% source_csv_sha256='+'a'*64, document)
+                cells = [dict(item.split('=', 1) for item in line.removeprefix('% cell ').split())
+                         for line in document.splitlines() if line.startswith('% cell ')]
+                self.assertEqual(len(cells), 24)
+                for model, label in matrices.MODELS.items():
+                    row = next(line for line in document.splitlines() if line.startswith(label+' & '))
+                    expected = []
+                    for metric in matrices.METRICS:
+                        for source in matrices.SOURCES:
+                            original = frame.loc[frame.model.eq(model) & frame.question.eq(question)
+                                                 & frame.metric.eq(metric) & frame.source.eq(source)].iloc[0]
+                            expected.append(f'${original.mean_difference:+.4f}$' + r'\rlap{${}^{**}$}')
+                            cell = next(cell for cell in cells if (cell['model'], cell['metric'], cell['source'])
+                                        == (model, metric, source))
+                            for column in ('mean_baseline', 'mean_comparison', 'mean_difference',
+                                           'n_pairs', 'n_patients', 'p_value_two_sided', 'p_value_two_sided_holm'):
+                                self.assertEqual(float(cell[column]), original[column])
+                            self.assertEqual(cell['baseline_variant'], original.baseline_variant)
+                            self.assertEqual(cell['comparison_variant'], original.comparison_variant)
+                    self.assertEqual(row, label+' & '+' & '.join(expected)+r' \\')
+                self.assertIn('two-sided patient-clustered', document)
+                self.assertIn('Holm-adjusted', document)
+                self.assertIn('tab:agentic-fixed-matrix' if question == 'adaptive'
+                              else 'tab:fixed-information-matrix', document)
+
+    def test_report_significance_uses_full_precision_and_report_star_convention(self):
+        frame = statistics_fixture()
+        frame['p_value_two_sided'] = 1e-10
+        indices = frame.loc[frame.question.eq('adaptive')].index[:3]
+        frame.loc[indices, 'p_value_two_sided'] = [.01/3, .02, .051]
+        frame['p_value_two_sided_holm'] = multipletests(frame.p_value_two_sided, method='holm')[1]
+        document = matrices.render_report_matrix(frame, 'adaptive')
+        self.assertIn(r'$+0.0100$\rlap{${}^{*}$}', document)  # p == .01 is not a double star.
+        self.assertIn(r'$-0.0100$\rlap{${}^{*}$}', document)
+        self.assertIn('$+0.0110$', document)
+        frame.loc[indices[0], 'p_value_two_sided'] = (.01-1e-10)/3
+        frame['p_value_two_sided_holm'] = multipletests(frame.p_value_two_sided, method='holm')[1]
+        frame.loc[indices[2], ['mean_difference', 'mean_comparison']] = [-1e-8, .4-1e-8]
+        document = matrices.render_report_matrix(frame, 'adaptive')
+        self.assertIn(r'$+0.0100$\rlap{${}^{**}$}', document)
+        self.assertIn('$+0.0000$', document)
+        self.assertNotIn('$-0.0000', document)
+
+    @unittest.skipUnless(shutil.which('pdflatex'), 'LaTeX unavailable')
+    def test_significance_marks_do_not_change_numeric_cell_width(self):
+        frame = statistics_fixture()
+        frame['mean_difference'] = .01234
+        frame['mean_comparison'] = frame.mean_baseline + .01234
+        frame['p_value_two_sided'] = 1.
+        selected = frame.loc[frame.question.eq('adaptive')].index[:2]
+        frame.loc[selected, 'p_value_two_sided'] = [1e-6, .0005]
+        frame['p_value_two_sided_holm'] = multipletests(frame.p_value_two_sided, method='holm')[1]
+        document = matrices.render_report_matrix(frame, 'adaptive')
+        row = next(line for line in document.splitlines() if line.startswith('GPT-4o mini & '))
+        cells = row.removesuffix(r' \\').split(' & ')[1:]
+        self.assertEqual(len(set(cells)), 3)  # Same value with zero, one and two stars.
+        measurements = [r'\documentclass{article}', r'\usepackage{times}', r'\begin{document}']
+        for index, cell in enumerate(cells):
+            measurements += [rf'\setbox0=\hbox{{{cell}}}',
+                             r'\setbox1=\hbox{$+0.0123$}',
+                             rf'\ifdim\wd0=\wd1\relax\else\errmessage{{Cell {index} shifts its number}}\fi']
+        measurements += [r'\end{document}']
+        with TemporaryDirectory() as directory:
+            path = Path(directory)/'widths.tex'
+            path.write_text('\n'.join(measurements))
+            result = subprocess.run(['pdflatex', '-halt-on-error', '-interaction=nonstopmode', path.name],
+                                    cwd=directory, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout[-4000:])
+
+    def test_full_family_is_required_even_when_rendering_only_agentic_table(self):
+        frame = statistics_fixture()
+        for bad in (frame.loc[frame.question.eq('adaptive')], frame.iloc[:-1],
+                    frame.assign(p_value_two_sided_holm=.1)):
+            with self.assertRaises(ValueError):
+                matrices.render_report_matrix(bad, 'adaptive')
+        with self.assertRaisesRegex(ValueError, 'question'):
+            matrices.render_report_matrix(frame, 'unknown')
+
+
+class ReportGenerationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.source = self.directory/'experiment_results.csv'
+        raw_fixture().to_csv(self.source, index=False)
+        self.destination = self.directory/'figures'
+
+    def test_report_cli_generates_both_fragments_without_changing_poster_or_raw_data(self):
+        self.destination.mkdir()
+        poster = self.destination/'poster_adaptive_matrix.tex'
+        poster.write_text('existing poster')
+        original = self.source.read_bytes()
+        with patch.object(matrices, '_compile', side_effect=AssertionError('unexpected compilation')):
+            outputs = matrices.main(['--results-csv', str(self.source), '--output-dir', str(self.destination),
+                                     '--style', 'report', '--skip-compile'])
+        self.assertEqual(set(outputs), {'information', 'adaptive'})
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertEqual(poster.read_text(), 'existing poster')
+        self.assertEqual({path.name for path in self.destination.iterdir()},
+                         {'poster_adaptive_matrix.tex', 'report_information_matrix.tex', 'report_agentic_matrix.tex'})
+        for question, artifacts in outputs.items():
+            first = artifacts['tex'].read_bytes()
+            self.assertIn(hashlib.sha256(original).hexdigest(), first.decode())
+            self.assertEqual(len(pd.read_csv(artifacts['statistics'])), 48)
+            regenerated = matrices.generate_report_matrices(self.source, self.destination, compile_pdf=False)
+            self.assertEqual(first, regenerated[question]['tex'].read_bytes())
+
+    def test_single_report_matrix_cli_selects_only_agentic_output(self):
+        outputs = matrices.main(['--results-csv', str(self.source), '--output-dir', str(self.destination),
+                                 '--style', 'report', '--matrix', 'adaptive', '--skip-compile'])
+        self.assertEqual(set(outputs), {'adaptive'})
+        self.assertEqual({path.name for path in self.destination.iterdir()}, {'report_agentic_matrix.tex'})
+
+    def test_report_compile_failure_preserves_both_previous_table_and_preview_pairs(self):
+        self.destination.mkdir()
+        before = {}
+        for stem in matrices.REPORT_OUTPUT_STEMS.values():
+            for suffix in ('.tex', '.pdf'):
+                path = self.destination/(stem+suffix)
+                path.write_bytes(b'previous '+path.name.encode())
+                before[path] = path.read_bytes()
+
+        def compile_document(tex, *, report=False):
+            self.assertTrue(report)
+            if tex.stem == matrices.REPORT_OUTPUT_STEMS['adaptive']:
+                raise RuntimeError('second report compilation failed')
+            pdf = tex.with_suffix('.pdf')
+            pdf.write_bytes(b'new PDF')
+            return pdf
+
+        with patch.object(matrices, '_compile', side_effect=compile_document):
+            with self.assertRaisesRegex(RuntimeError, 'second report compilation failed'):
+                matrices.generate_report_matrices(self.source, self.destination)
+        self.assertEqual(before, {path: path.read_bytes() for path in before})
+
+    @unittest.skipUnless(shutil.which('pdflatex') and shutil.which('pdftotext'), 'LaTeX/Poppler unavailable')
+    def test_both_report_fragments_compile_and_all_visible_values_survive(self):
+        outputs = matrices.generate_report_matrices(self.source, self.destination)
+        for question, artifacts in outputs.items():
+            text = subprocess.run(['pdftotext', '-raw', str(artifacts['pdf']), '-'], check=True,
+                                  capture_output=True, text=True).stdout.replace('\N{MINUS SIGN}', '-')
+            self.assertEqual(text.count('\f'), 1)
+            self.assertEqual(len(re.findall(r'[+-]\d+\.\d{4}', text)), 24)
+            self.assertIn('agentic minus' if question == 'adaptive' else 'fixed retrieval minus', text)
+            self.assertIn('Holm-adjusted', text)
+
+
 if __name__ == '__main__':
     unittest.main()

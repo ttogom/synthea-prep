@@ -114,6 +114,35 @@ artifacts, so treatment History summaries cover hypertension only.
 
 ## Agentic versus non-agentic significance
 
+### Report matrices by generator
+
+```bash
+python scripts/analysis/render_poster_matrices.py --style report
+cp experiments/results_all_variants/analysis/figures/report_agentic_matrix.tex ../CSCI-566-Final-Report/figures/
+```
+
+This generates `analysis/figures/report_information_matrix.tex` (fixed retrieval
+minus no retrieval) and `analysis/figures/report_agentic_matrix.tex` (agentic minus
+fixed retrieval using the same source), plus PDF previews. These are native
+`booktabs` table fragments with captions and labels, ready for `\input` in the
+report. The agentic matrix is included in its RQ2 Results subsection. Both use
+the report's 0--1 score scale with four decimal places. Both right-align the
+numbers independently of the significance stars; zero-width superscripts let
+the stars extend to the right without shifting the values. The information
+matrix remains in this analysis repository.
+
+The shared `analysis/poster_model_comparisons.csv` retains all 48 model-specific,
+two-sided patient-clustered comparisons in one Holm family. No model averaging
+is performed. Each table cell records its source variants, matched record/patient
+counts, unrounded means and difference, and raw/adjusted p-values in a trace
+comment; source path and SHA-256 are also retained. Report notation is
+`* p < .05` and `** p < .01`, using adjusted probabilities at full precision.
+The default poster style and its score-point scale remain available without
+`--style report`. `--matrix adaptive` selects only the agentic matrix;
+`--skip-compile` omits previews. No inference or judging is rerun.
+
+### Separate comparison averaged across generators
+
 ```bash
 python scripts/analysis/compare_agentic_variants.py
 ```
