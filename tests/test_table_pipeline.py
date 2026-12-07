@@ -415,8 +415,8 @@ class TablePipelineTests(unittest.TestCase):
             outputs = exporter.main(['--analysis-dir', str(self.analysis), '--paper-results',
                                      '--report-dir', str(self.report)])
         expected = {'main_results': r'\begin{table*}[!t]',
-                    'generator_retrieval_gains': r'\begin{table}[t]',
-                    'history_gains_over_others': r'\begin{table}[!hbp]',
+                    'generator_retrieval_gains': r'\begin{table}[!htbp]',
+                    'history_gains_over_others': r'\begin{table}[!htbp]',
                     'group_retrieval_gains': r'\begin{table}[!htbp]'}
         manifest = json.loads((self.analysis / 'table_exports_manifest.json').read_text())
         for name, paths in outputs.items():

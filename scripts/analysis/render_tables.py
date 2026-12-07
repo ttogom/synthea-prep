@@ -45,12 +45,13 @@ TABLE_INPUTS = {name: name for name in TABLES}
 TABLE_INPUTS['history_gains_over_others'] = 'group_retrieval_gains'
 
 
-PAPER_TABLES = {'main_results': '!t', 'generator_retrieval_gains': 't',
-                'history_gains_over_others': '!hbp'}
+# Let column tables use available space near their discussion as the text grows.
+PAPER_TABLES = {'main_results': '!t', 'generator_retrieval_gains': '!htbp',
+                'history_gains_over_others': '!htbp'}
 
 
 def _paper_layout(snippet, name):
-    """Restore native midterm floats when these tables leave the appendix."""
+    """Use native paper floats with flexible placement for column tables."""
     if name == 'main_results':
         # The added agentic rows make this much taller than the midterm table.
         # Place it above subsequent column floats so table order stays intact.
