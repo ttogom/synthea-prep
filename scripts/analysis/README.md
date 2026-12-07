@@ -151,6 +151,79 @@ runs no statistical tests. Question focus and "plan includes a test" use the
 keyword rules `TREATMENT_QUESTION`, `CAUSE_QUESTION` and `PLAN_TEST` defined at
 the top of the script, so those shares are approximate classifications.
 
+## Direct source comparisons for H2 and H3
+
+Run both commands from the repository root:
+
+```bash
+python scripts/analysis/compare_retrieval_sources.py
+python scripts/analysis/render_retrieval_sources.py
+python tests/test_retrieval_sources.py
+```
+
+These are additional two-sided comparisons **within** fixed retrieval and,
+separately, within agentic retrieval. They do not change the existing baseline
+or agentic-versus-fixed analyses. Each type/outcome uses one shared cohort:
+all three source variants (similar patients, guidelines, both) must have scores
+for all four generators. Genuine zero scores remain; missing scores and
+unusable treatment references are excluded. Cohorts can differ between types
+and outcomes, but never between contrasts or generators within that type/outcome.
+
+For each cohort, compare similar patients minus guidelines, both minus similar
+patients, and both minus guidelines. Individual-generator estimates use paired
+record differences. Equal-generator estimates first average those differences
+across the four generators **within each record**, then average records. All
+tests reuse the patient-clustered CR1 Student-t implementation with G-1 degrees
+of freedom. Confidence intervals are pointwise 95% intervals. One joint Holm
+family includes all 60 tests: 12 equal-generator and 48 individual-generator
+contrasts, across both outcomes and retrieval types. Unavailable tests retain
+their family positions. The results describe these four generators and the
+complete-score cohorts; nonsignificance does not establish equivalence.
+
+The analysis publishes these files together under
+`experiments/results_all_variants/analysis/source_comparisons/`:
+
+- `retrieval_source_comparisons.csv`: every estimate, arm mean, standard error,
+  interval, explicit two-sided raw/adjusted p-value, status, and denominator.
+- `retrieval_source_table.csv`: the 20 table rows, including all three source
+  means, winner labels, Yes/No values, component adjusted p-values, and stars.
+- `retrieval_source_cohorts.csv`: membership and exclusion reasons for every
+  condition example, retrieval type, and outcome.
+- `retrieval_source_inputs.csv`: all three sources' rank-1 scores per
+  record/generator/type, inclusion flags, and original JSONL line numbers.
+- `retrieval_source_manifest.json`: effective settings, software/code hashes,
+  original-input fingerprints, and hashes of all four output CSVs.
+
+Before computing results, the existing combined-dataset builder reconstructs
+the dataset in temporary storage and verifies its hashes against the saved
+dataset. This reuses original run/input validation, exact judgment prompt
+reconstruction, raw-response parsing, and checkpoint re-export; no model calls
+are made. The input CSV links each record to its original `results.jsonl` line
+and each treatment score to its final `plan_judging_v2/.../judgments.jsonl` line.
+Diagnosis comes from the original rank-1 `diagnosis_correctness.score`.
+Treatment comes from protocol-2 coverage of the original generated plan, **not**
+the obsolete protocol-1 plan score in the experiment JSONL. The manifest records
+the exact original JSON field paths and input hashes. Source changes before
+publication cause the analysis to fail without replacing the previous outputs.
+
+The renderer validates the saved CSV hashes, joint Holm adjustment, and saved
+table cells. It writes `source_comparisons/tables/retrieval_source_comparisons.tex`, a
+native full-width `table*` with stacked Diagnosis and Treatment Plan panels,
+and compiles an A4 two-column preview to `retrieval_source_comparisons.pdf`.
+The adjacent `_preview.tex` wrapper can be compiled independently with pdflatex;
+the `_exports.json` records renderer/input/output fingerprints. Each cell has a
+TeX comment retaining its unrounded means, adjusted p-values, and counts.
+
+"Best single source" selects the greater unrounded mean of similar patients
+or guidelines; its stars come from their direct comparison. "Both > best single"
+shows Yes only if Both's mean exceeds **both** single-source means. Its stars
+require both positive comparisons to pass the same adjusted threshold: `**`
+for p < .01, `*` for p < .05. A Yes without stars describes a larger mean without
+established superiority to both singles; No has no stars. Exact ties are labelled
+Tie, and empty cohorts Unavailable. No winner-selected significance test is used.
+`--skip-compile` writes TeX only and removes a stale selected PDF. Compilation
+uses no shell escape; auxiliary TeX files remain temporary.
+
 The historical four-variant APIs retain their original defaults for reproducibility.
 The instructions below describe that earlier workflow and its saved artifacts;
 they should not be used to mix protocol-1 scores into the combined analysis.

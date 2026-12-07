@@ -1,0 +1,15 @@
+{
+  "input_sha256": {
+    "retrieval_source_comparisons.csv": "94a6d545721594208f099deee7ec90175c376872ce2df52a4b4a5ba07aaab41a",
+    "retrieval_source_table.csv": "72ec6e75d5ac13670ee5ee63425ca2c87cc08642f32b9cfd912ad7a4f47fbcf4",
+    "retrieval_source_manifest.json": "30135fbced3c7e8e695a2fc03561b187883d9d27153a6f790a3afc86d199730b"
+  },
+  "caption": "Best single source and benefit of combined retrieval. Yes: Both exceeds both single-source means. $^{*}p<0.05$, $^{**}p<0.01$: Holm-adjusted two-sided tests; Both stars require significance against both single sources.",
+  "layout": "two stacked panels; native table* spans two paper columns",
+  "implementation_sha256": "ec52223f0e3414eb1aeea0444486d117454eb5b2e116516890a704ec74de079a",
+  "outputs_sha256": {
+    "retrieval_source_comparisons.tex": "a3227da6d18e6b44f6a3e373ba2a64b670445a5a64c34ef1e63cf25518221c37",
+    "retrieval_source_comparisons_preview.tex": "38a17e91838220339789dd62f231d8b9740ac4f1c6f17dacdf3fd71ef8c46692",
+    "retrieval_source_comparisons.pdf": "4ea98b9f401adc740d7f1b57543f24193d992f20d11fdbef6199d9f7885ae4cb"
+  }
+}
